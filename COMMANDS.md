@@ -1,195 +1,206 @@
-# 📌 TỔNG HỢP CÁC LỆNH HAY DÙNG (CHEAT SHEET)
+# Tổng hợp các lệnh hay dùng
 
-File này tổng hợp sẵn toàn bộ câu lệnh thường dùng theo từng bước để bạn tiện **click copy** khi thao tác và báo cáo.
+Mỗi lệnh Python chạy trong một cửa sổ terminal riêng. Thư mục làm việc là `D:\DATN`.
 
 ---
 
-## 1. 🐍 Kích Hoạt Môi Trường Ảo (Virtual Environment)
+## 1. Môi trường ảo Python
 
-* **Kích hoạt trên PowerShell (đầu dòng hiện `(myenv)`):**
+Kích hoạt trên PowerShell, đầu dòng hiện `(myenv)`:
+
 ```powershell
-.\myenv\Scripts\Activate
+.\myenv\Scripts\Activate.ps1
 ```
 
-* **Nếu PowerShell bị lỗi chữ đỏ không cho chạy script (chỉ cần chạy 1 lần):**
+Nếu PowerShell báo lỗi không cho chạy script, chạy một lần:
+
 ```powershell
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
-* **Kích hoạt trên Command Prompt (CMD):**
-```cmd
-myenv\Scripts\activate.bat
-```
+Thoát môi trường ảo:
 
-* **Thoát môi trường ảo:**
 ```powershell
 deactivate
 ```
 
 ---
 
-## 2. 🐳 Quản Lý Hạ Tầng Docker (Kafka, Prometheus, Grafana, ksqlDB)
+## 2. Hạ tầng Docker
 
-* **Khởi động toàn bộ dịch vụ (chạy ngầm):**
+Khởi động Kafka, Prometheus, Grafana, ksqlDB:
+
 ```powershell
 docker compose up -d
-```
-
-* **Kiểm tra trạng thái các container:**
-```powershell
 docker compose ps
 ```
 
-* **Xem log khi cần gỡ lỗi (Ctrl+C để thoát log):**
+Xem nhật ký khi gỡ lỗi, Ctrl+C để thoát:
+
 ```powershell
 docker compose logs -f kafka
 docker compose logs -f ksqldb-server
 docker compose logs -f prometheus
 ```
 
-* **Dừng toàn bộ dịch vụ:**
+Dừng dịch vụ, giữ dữ liệu:
+
 ```powershell
 docker compose down
 ```
 
-* **Dừng và xóa sạch toàn bộ dữ liệu volume (reset về trắng tinh):**
+Dừng và xóa toàn bộ dữ liệu:
+
 ```powershell
 docker compose down -v
 ```
 
 ---
 
-## 3. ⚙️ Cấu Hình ksqlDB CLI (Tạo Luồng Cảnh Báo)
+## 3. Luật cảnh báo trong ksqlDB
 
-* **Truy cập vào ksqlDB CLI:**
+Nạp toàn bộ luồng và luật từ `ksql_luat.sql`. Phải chạy lại sau mỗi lần `docker compose down` rồi `up`:
+
 ```powershell
-docker exec -it ksqldb-cli ksql http://ksqldb-server:8088
+docker compose cp ksql_luat.sql ksqldb-cli:/tmp/ksql_luat.sql
+docker compose exec ksqldb-cli ksql http://ksqldb-server:8088 --file /tmp/ksql_luat.sql
 ```
 
-* **Dán trọn bộ câu lệnh tạo Stream bên dưới (khi đang ở trong ksqlDB):**
-```sql
-CREATE STREAM IF NOT EXISTS system_metrics_stream (
-    host VARCHAR,
-    thoi_gian VARCHAR,
-    cpu DOUBLE,
-    ram DOUBLE
-) WITH (
-    KAFKA_TOPIC = 'system-metrics',
-    VALUE_FORMAT = 'JSON'
-);
+Cuối kết quả phải có 7 truy vấn `RUNNING`.
 
-CREATE STREAM IF NOT EXISTS canh_bao_cpu WITH (KAFKA_TOPIC='canh-bao', VALUE_FORMAT='JSON') AS
-SELECT
-    host AS HOST,
-    'CPU_CAO' AS LOAI,
-    cpu AS GIA_TRI,
-    thoi_gian AS THOI_GIAN
-FROM system_metrics_stream
-WHERE cpu > 90.0
-EMIT CHANGES;
+Vào ksqlDB CLI để kiểm tra:
 
-CREATE STREAM IF NOT EXISTS canh_bao_ram WITH (KAFKA_TOPIC='canh-bao', VALUE_FORMAT='JSON') AS
-SELECT
-    host AS HOST,
-    'RAM_CAO' AS LOAI,
-    ram AS GIA_TRI,
-    thoi_gian AS THOI_GIAN
-FROM system_metrics_stream
-WHERE ram > 90.0
-EMIT CHANGES;
+```powershell
+docker compose exec ksqldb-cli ksql http://ksqldb-server:8088
 ```
 
-* **Kiểm tra các Stream đã tạo:**
 ```sql
+SHOW QUERIES;
 SHOW STREAMS;
-```
-
-* **Thoát khỏi ksqlDB CLI về PowerShell:**
-```sql
 exit
 ```
 
 ---
 
-## 4. 🚀 Chạy Các Tiến Trình Python
+## 4. Chạy các chương trình Python trên máy chủ giám sát
 
-*(Mỗi lệnh chạy trên một cửa sổ Terminal riêng)*
-
-* **Tab 1: Chạy Consumer (Prometheus Metrics Exporter cổng 8000):**
 ```powershell
 python consumer.py
-```
-*(Hoặc không cần kích hoạt venv)*:
-```powershell
-.\myenv\Scripts\python.exe consumer.py
-```
-
-* **Tab 2: Chạy Dịch vụ Cảnh Báo Discord:**
-```powershell
+python producer.py
 python canhbao.py
-```
-*(Hoặc)*:
-```powershell
-.\myenv\Scripts\python.exe canhbao.py
+python watchdog.py
 ```
 
-* **Tab 3: Chạy Producer (Thu thập và gửi metrics vào Kafka):**
+- `consumer.py` mở chỉ số cổng 8000 cho Prometheus.
+- `producer.py` gửi số liệu của máy này.
+- `canhbao.py` xác nhận và gửi cảnh báo.
+- `watchdog.py` báo khi một máy ngừng gửi.
+
+Nếu chưa kích hoạt môi trường ảo, thay `python` bằng `.\myenv\Scripts\python.exe`.
+
+---
+
+## 5. Máy ảo vm-web
+
+Vào máy ảo từ máy thật, cổng 2222 được chuyển tiếp tới cổng SSH của máy ảo:
+
 ```powershell
+ssh -p 2222 giamsat@127.0.0.1
+```
+
+Chạy producer trên máy ảo:
+
+```bash
+cd ~/giamsat
+source venv/bin/activate
 python producer.py
 ```
-*(Hoặc)*:
+
+Đặt múi giờ cho máy ảo, chạy một lần:
+
+```bash
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+```
+
+Chép tệp từ máy thật sang máy ảo, ví dụ khi sửa `sysinfo.py`:
+
 ```powershell
-.\myenv\Scripts\python.exe producer.py
+scp -P 2222 sysinfo.py giamsat@127.0.0.1:~/giamsat/
 ```
 
 ---
 
-## 5. 🔥 Chạy Demo Cảnh Báo (Stress Test)
+## 6. Tạo sự cố để thử
 
-* **Test cảnh báo CPU (Duy trì ~93% CPU trong 60 giây, nhấn Ctrl+C để dừng):**
+Trên máy thật:
+
 ```powershell
 python stresscpu.py
-```
-*(Hoặc)*:
-```powershell
-.\myenv\Scripts\python.exe stresscpu.py
-```
-
-* **Test cảnh báo RAM (Đẩy RAM > 92% trong 60 giây, tự ngắt an toàn nếu RAM trống < 400MB):**
-```powershell
 python stressram.py
 ```
-*(Hoặc)*:
+
+Trên máy ảo, tạo tải CPU trong 12 giây (tăng đột biến ngắn, không được báo) và 70 giây (kéo dài, phải được báo):
+
+```bash
+timeout 12 python3 -c "while True: pass"
+timeout 70 python3 -c "while True: pass"
+```
+
+Chạy thử một loại cảnh báo không cần gây sự cố thật, ảnh có nhãn CHẠY THỬ. Tham số thứ hai là mức, có thể bỏ:
+
 ```powershell
-.\myenv\Scripts\python.exe stressram.py
+python canhbao_thu.py CPU_CAO
+python canhbao_thu.py RAM_CAO nghiem_trong
+python canhbao_thu.py DIA_DAY canh_bao
+```
+
+Thử lại một cảnh báo đang trong thời gian nghỉ: tắt `canhbao.py`, xóa tệp trạng thái rồi chạy lại:
+
+```powershell
+Remove-Item trang_thai_canh_bao.json
+python canhbao.py
 ```
 
 ---
 
-## 6. 🌐 Các Đường Dẫn Web Demo Cho Giảng Viên Xem
+## 7. Địa chỉ web
 
-| Giao diện | Địa chỉ URL | Mô tả / Tài khoản |
-| :--- | :--- | :--- |
-| **Grafana Dashboard** | `http://localhost:3000` | Tài khoản: `admin` / Mật khẩu: `admin` |
-| **Prometheus UI** | `http://localhost:9090` | Xem target: `http://localhost:9090/targets` |
-| **Metrics thô** | `http://localhost:8000/metrics` | Endpoint trực tiếp do `consumer.py` mở |
-| **ksqlDB Server** | `http://localhost:8088/info` | Kiểm tra trạng thái ksqlDB |
+| Giao diện | Địa chỉ | Ghi chú |
+| --- | --- | --- |
+| Grafana | `http://localhost:3000` | Tài khoản `admin`, mật khẩu `admin` |
+| Prometheus | `http://localhost:9090` | Xem nguồn thu tại `/targets` |
+| Chỉ số thô | `http://localhost:8000/metrics` | Do `consumer.py` mở |
+| ksqlDB | `http://localhost:8088/info` | Kiểm tra trạng thái |
 
 ---
 
-## 7. 🔍 Lệnh Kiểm Tra Kafka Nhanh (Debug / Troubleshooting)
+## 8. Kiểm tra Kafka nhanh
 
-* **Xem danh sách các Topic trong Kafka:**
+Danh sách chủ đề:
+
 ```powershell
 docker exec -it kafka kafka-topics --bootstrap-server localhost:9092 --list
 ```
 
-* **Xem tin nhắn đang đổ vào topic `system-metrics`:**
+Xem 5 bản ghi số liệu:
+
 ```powershell
 docker exec -it kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic system-metrics --from-beginning --max-messages 5
 ```
 
-* **Xem tin nhắn đang đổ vào topic `canh-bao`:**
+Xem các ứng viên cảnh báo từ ksqlDB:
+
 ```powershell
 docker exec -it kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic canh-bao --from-beginning
+```
+
+---
+
+## 9. Đẩy mã lên GitHub
+
+```powershell
+git status
+git add .
+git commit -m "Nội dung thay đổi"
+git push
 ```

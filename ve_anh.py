@@ -26,6 +26,7 @@ XANH_LA = "#34d399"
 XANH_DUONG = "#60a5fa"
 VANG = "#fbbf24"
 DO = "#f87171"
+CAM = "#fb923c"
 
 
 def so(v, nd=1):
@@ -148,10 +149,10 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     # Dải tiêu đề
     ax = fig.add_subplot(luoi[0, :])
     ax.axis("off")
-    tieu_de = f"CẢNH BÁO: {canh_bao['ten_loai']}"
+    tieu_de = f"{canh_bao.get('ten_muc', 'CẢNH BÁO')}: {canh_bao['ten_loai']}"
     if canh_bao.get("chay_thu"):
         tieu_de += "  (CHẠY THỬ)"
-    ax.text(0, 0.78, tieu_de, color=VANG if canh_bao.get("chay_thu") else DO, fontsize=20, fontweight="bold", va="center")
+    ax.text(0, 0.78, tieu_de, color=VANG if canh_bao.get("chay_thu") else (CAM if canh_bao.get("muc") == "canh_bao" else DO), fontsize=20, fontweight="bold", va="center")
     gia_tri = canh_bao["gia_tri"]
     gia_tri_hien_thi = so(gia_tri) if isinstance(gia_tri, (int, float)) else gia_tri
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri_hien_thi}{canh_bao.get('don_vi', '%')}"

@@ -7,34 +7,47 @@
 ## 1. Tính năng
 
 - Thu thập CPU tổng, CPU từng luồng, tần số CPU, RAM, swap, dung lượng từng ổ đĩa, đọc ghi đĩa, tốc độ mạng, lỗi và gói rớt của card mạng, tiến trình tốn tài nguyên nhất, pin, thời gian chạy.
-- Truyền số liệu qua Kafka mỗi 2 giây, hiển thị trên một dashboard Grafana.
-- Phát hiện sự cố bằng ksqlDB, có 7 loại cảnh báo.
+- Giám sát nhiều máy cùng lúc, mỗi máy là một nhãn `host`. Máy thật và máy ảo Linux cùng gửi vào một cụm Kafka.
+- Truyền số liệu qua Kafka mỗi 2 giây, hiển thị trên một dashboard Grafana có chọn từng máy.
+- Phát hiện sự cố hai lớp. ksqlDB lọc thô theo ngưỡng thấp, chương trình `canhbao.py` xác nhận vượt ngưỡng liên tục một khoảng thời gian bằng Prometheus để tránh cảnh báo giả.
+- Mỗi loại cảnh báo có hai mức, cảnh báo và nghiêm trọng. Ngưỡng và thời gian xác nhận nằm trong `config.ini`, đổi được mà không sửa mã.
 - Nhờ trí tuệ nhân tạo Gemini nhận định mức độ nghiêm trọng, nguyên nhân có thể và đề xuất xử lý.
 - Vẽ ảnh cảnh báo gồm các biểu đồ quanh thời điểm sự cố, gửi qua Telegram và Discord.
 - Chương trình canh gác phát hiện máy ngừng gửi số liệu.
+- Ghi thời gian từng bước vào `benchmark.csv` để đo độ trễ từ lúc xác nhận sự cố đến lúc gửi tin.
 
 ## 2. Các loại cảnh báo
 
-| Loại | Điều kiện | Giá trị trong tin nhắn |
-| --- | --- | --- |
-| CPU_CAO | CPU trên 90% | Phần trăm CPU |
-| RAM_CAO | RAM trên 90% | Đã dùng trên tổng, gigabyte |
-| DIA_DAY_C, DIA_DAY_D | Ổ C hoặc ổ D đã dùng trên 90% | Đã dùng trên tổng, gigabyte |
-| SWAP_CAO | Swap trên 80% | Phần trăm swap |
-| PIN_YEU | Pin dưới 20% và không cắm sạc | Phần trăm pin |
-| GOI_ROT | Tổng gói rớt hai chiều trên 5 gói mỗi giây | Số gói rớt mỗi giây |
-| MAT_DU_LIEU | Quá 30 giây không nhận số liệu từ máy | Số giây mất liên lạc |
+Mỗi loại có hai mức. Chỉ gửi khi giá trị vượt ngưỡng liên tục trong `thoi_gian_giay` giây, mặc định 30 giây. Mức nghiêm trọng được xét trước.
 
-Mỗi loại cảnh báo trên mỗi máy chỉ gửi một lần trong 5 phút.
+| Loại | Mức cảnh báo | Mức nghiêm trọng | Giá trị trong tin nhắn |
+| --- | --- | --- | --- |
+| CPU_CAO | trên 80% | trên 90% | Phần trăm CPU |
+| RAM_CAO | trên 80% | trên 90% | Đã dùng trên tổng, gigabyte |
+| DIA_DAY | trên 80% | trên 90% | Ổ đĩa đầy nhất của máy, đã dùng trên tổng, gigabyte |
+| SWAP_CAO | trên 70% | trên 80% | Phần trăm swap |
+| PIN_YEU | dưới 30% | dưới 20% | Phần trăm pin, chỉ khi không cắm sạc |
+| GOI_ROT | trên 2 gói mỗi giây | trên 5 gói mỗi giây | Tổng gói rớt hai chiều |
+| MAT_DU_LIEU | không có | quá 30 giây không nhận số liệu | Số giây mất liên lạc |
+
+Ổ đĩa được chọn tự động theo máy, ví dụ ổ C trên Windows hay `/dev/sda2` trên Linux, bỏ qua các ổ ảo `/dev/loop`.
+
+Khoảng nghỉ giữa hai cảnh báo cùng một loại trên cùng một máy là 300 giây. Riêng ổ đĩa, vì đầy chậm nên mức cảnh báo nghỉ 24 giờ và mức nghiêm trọng nghỉ 1 giờ, khi ổ đĩa về dưới ngưỡng thì được báo lại ngay. Các lần gửi được lưu trong `trang_thai_canh_bao.json` nên chạy lại chương trình không báo lặp.
 
 ## 3. Kiến trúc
 
 Số liệu đi theo hai nhánh sau khi vào Kafka.
 
 - Nhánh hiển thị: `consumer.py` đọc Kafka và mở các chỉ số ở cổng 8000, Prometheus thu thập mỗi 5 giây, Grafana hiển thị.
-- Nhánh cảnh báo: ksqlDB lọc số liệu vượt ngưỡng và ghi vào chủ đề `canh-bao`. Chương trình `canhbao.py` đọc chủ đề này, lấy số liệu quanh thời điểm sự cố từ Prometheus, hỏi Gemini, vẽ ảnh và gửi đi.
+- Nhánh cảnh báo gồm hai lớp:
+  - Lớp lọc thô: ksqlDB lọc số liệu vượt ngưỡng thấp và ghi vào chủ đề `canh-bao` làm ứng viên.
+  - Lớp xác nhận: `canhbao.py` đọc ứng viên, nhờ `luat.py` hỏi Prometheus xem giá trị có vượt ngưỡng liên tục đủ thời gian xác nhận không. Nếu có, lấy số liệu quanh sự cố, hỏi Gemini, vẽ ảnh và gửi đi. Tăng đột biến ngắn bị loại và chỉ ghi nhật ký.
+
+Ngưỡng thô trong ksqlDB phải thấp hơn hoặc bằng mức cảnh báo trong `config.ini`, để không bỏ sót ứng viên. Ứng viên nằm trong Kafka quá 30 giây bị bỏ qua.
 
 ksqlDB chỉ phản ứng khi có bản ghi đến nên không tự phát hiện được việc máy ngừng gửi. Việc này do `watchdog.py` đảm nhiệm.
+
+Các máy khác gửi số liệu vào Kafka qua cổng 9094 của máy chủ giám sát. Với máy ảo VirtualBox, máy ảo dùng thêm card mạng Host-only để kết nối tới địa chỉ 192.168.56.1.
 
 ## 4. Cấu trúc thư mục
 
@@ -43,7 +56,8 @@ DATN/
 ├── sysinfo.py             Đọc số liệu của máy bằng psutil
 ├── producer.py            Gửi số liệu vào chủ đề system-metrics
 ├── consumer.py            Đọc Kafka, mở chỉ số cho Prometheus ở cổng 8000
-├── canhbao.py             Đọc chủ đề canh-bao, xử lý và gửi cảnh báo
+├── canhbao.py             Đọc ứng viên từ chủ đề canh-bao, xác nhận rồi gửi cảnh báo
+├── luat.py                Hỏi Prometheus xem giá trị vượt ngưỡng liên tục đủ lâu chưa
 ├── xu_ly.py               Lấy số liệu, hỏi Gemini, vẽ ảnh, gửi tin
 ├── thu_thap.py            Truy vấn Prometheus lấy số liệu quanh thời điểm sự cố
 ├── ai_tom_tat.py          Tạo câu lệnh gửi Gemini và nhận nhận định
@@ -60,10 +74,13 @@ DATN/
 ├── config.ini             Cấu hình chung
 ├── .env.example           Mẫu tệp biến môi trường
 ├── docker-compose.yml     Kafka, Prometheus, Grafana, ksqlDB
+├── ksql_luat.sql          Các luồng và luật lọc thô của ksqlDB
 ├── prometheus.yml         Cấu hình Prometheus
 ├── grafana_giam_sat_tong_hop.json   Dashboard Grafana
 └── requirements.txt       Thư viện Python
 ```
+
+Các tệp sinh ra khi chạy: `benchmark.csv` (thời gian từng bước), `trang_thai_canh_bao.json` (lần gửi gần nhất), thư mục `anh_canh_bao` (ảnh đã gửi).
 
 ## 5. Yêu cầu
 
@@ -107,56 +124,16 @@ Các dịch vụ mở tại Kafka `localhost:9092`, Prometheus `http://localhost
 
 ### Bước 4: Tạo luật cảnh báo trong ksqlDB
 
-Mở ksqlDB CLI:
+Toàn bộ luồng và luật nằm trong `ksql_luat.sql`. Chép tệp vào container rồi chạy:
 
 ```powershell
-docker compose exec ksqldb-cli ksql http://ksqldb-server:8088
+docker compose cp ksql_luat.sql ksqldb-cli:/tmp/ksql_luat.sql
+docker compose exec ksqldb-cli ksql http://ksqldb-server:8088 --file /tmp/ksql_luat.sql
 ```
 
-Dán lần lượt các câu lệnh sau.
+Cuối kết quả phải liệt kê 7 truy vấn ở trạng thái `RUNNING`. Kiểm tra lại sau này bằng `SHOW QUERIES;` trong ksqlDB CLI.
 
-```sql
-CREATE STREAM so_lieu (thoi_gian VARCHAR, host VARCHAR, cpu DOUBLE, ram DOUBLE)
-  WITH (KAFKA_TOPIC='system-metrics', VALUE_FORMAT='JSON');
-
-CREATE STREAM canh_bao WITH (KAFKA_TOPIC='canh-bao', VALUE_FORMAT='JSON') AS
-  SELECT host, 'RAM_CAO' AS loai, ram AS gia_tri, thoi_gian
-  FROM so_lieu WHERE ram > 90 EMIT CHANGES;
-
-INSERT INTO canh_bao SELECT host, 'CPU_CAO' AS loai, cpu AS gia_tri, thoi_gian
-  FROM so_lieu WHERE cpu > 90;
-
-CREATE STREAM so_lieu_mo_rong (
-  thoi_gian VARCHAR, host VARCHAR, swap DOUBLE,
-  disk MAP<VARCHAR, DOUBLE>,
-  pin STRUCT<phan_tram DOUBLE, cam_sac INT>
-) WITH (KAFKA_TOPIC='system-metrics', VALUE_FORMAT='JSON');
-
-INSERT INTO canh_bao SELECT host, 'DIA_DAY_C' AS loai, disk['C:'] AS gia_tri, thoi_gian
-  FROM so_lieu_mo_rong WHERE disk['C:'] > 90;
-
-INSERT INTO canh_bao SELECT host, 'DIA_DAY_D' AS loai, disk['D:'] AS gia_tri, thoi_gian
-  FROM so_lieu_mo_rong WHERE disk['D:'] > 90;
-
-INSERT INTO canh_bao SELECT host, 'SWAP_CAO' AS loai, swap AS gia_tri, thoi_gian
-  FROM so_lieu_mo_rong WHERE swap > 80;
-
-INSERT INTO canh_bao SELECT host, 'PIN_YEU' AS loai, pin->phan_tram AS gia_tri, thoi_gian
-  FROM so_lieu_mo_rong WHERE pin->phan_tram < 20 AND pin->cam_sac = 0;
-
-CREATE STREAM so_lieu_mang (
-  thoi_gian VARCHAR, host VARCHAR,
-  net_loi STRUCT<rot_vao DOUBLE, rot_ra DOUBLE>
-) WITH (KAFKA_TOPIC='system-metrics', VALUE_FORMAT='JSON');
-
-INSERT INTO canh_bao SELECT host, 'GOI_ROT' AS loai,
-  net_loi->rot_vao + net_loi->rot_ra AS gia_tri, thoi_gian
-  FROM so_lieu_mang WHERE net_loi->rot_vao + net_loi->rot_ra > 5;
-```
-
-Kiểm tra bằng `SHOW QUERIES;`. Gõ `exit` để thoát.
-
-Lưu ý: khi chạy `docker compose down` và `up` lại thì các luồng trong ksqlDB bị mất, cần dán lại các câu lệnh trên.
+Tệp này xóa và tạo lại luồng `canh_bao`, nên chạy lại bao nhiêu lần cũng được. Khi chạy `docker compose down` rồi `up` lại thì các luồng trong ksqlDB bị mất, cần chạy lại hai lệnh trên.
 
 ### Bước 5: Chạy các chương trình Python
 
@@ -178,14 +155,15 @@ python watchdog.py
 
 Tệp `config.ini` chứa các tham số chính.
 
+- `NGUONG thoi_gian_giay`: thời gian vượt ngưỡng liên tục trước khi báo, mặc định 30 giây. Đặt 0 để báo ngay như cách cũ.
+- `NGUONG cpu_canh_bao`, `cpu_nghiem_trong` và các khóa tương tự cho `ram`, `dia`, `swap`, `pin`, `rot`: hai mức ngưỡng của từng loại.
+- `KHOANG_NGHI`: khoảng nghỉ riêng theo loại và mức, ví dụ `dia_canh_bao = 86400`. Loại nào không khai báo dùng `CANHBAO khoang_nghi`, mặc định 300 giây.
 - `PRODUCER chu_ky`: chu kỳ gửi số liệu, mặc định 2 giây.
-- `CANHBAO khoang_nghi`: thời gian nghỉ giữa hai cảnh báo cùng loại, mặc định 300 giây.
 - `PROMETHEUS cua_so_giay`, `sau_canh_bao_giay`, `doi_toi_giay`: khoảng thời gian lấy số liệu quanh sự cố và thời gian chờ để Prometheus có đủ số liệu.
 - `AI cac_mo_hinh`: danh sách mô hình Gemini, thử lần lượt khi gặp lỗi.
-- `ANH nguong`, `nguong_swap`, `nguong_pin`, `nguong_rot`: đường ngưỡng vẽ trong ảnh.
 - `WATCHDOG chu_ky_giay`, `mat_du_lieu_giay`: chu kỳ kiểm tra và ngưỡng báo mất dữ liệu.
 
-Ngưỡng quyết định khi nào báo nằm ở các câu lệnh ksqlDB, còn ngưỡng trong `config.ini` chỉ dùng để vẽ ảnh. Muốn đổi ngưỡng cần sửa cả hai nơi.
+Sau khi đổi ngưỡng trong `[NGUONG]`, chạy lại `canhbao.py`. Ngưỡng thô của ksqlDB nằm trong `ksql_luat.sql` và chỉ cần sửa khi muốn đặt mức cảnh báo thấp hơn các giá trị đó.
 
 ## 8. Kiểm thử
 
@@ -193,25 +171,48 @@ Chạy thử một loại cảnh báo mà không cần gây sự cố thật. �
 
 ```powershell
 python canhbao_thu.py CPU_CAO
-python canhbao_thu.py RAM_CAO
-python canhbao_thu.py DIA_DAY_C
+python canhbao_thu.py RAM_CAO nghiem_trong
+python canhbao_thu.py DIA_DAY canh_bao
 python canhbao_thu.py GOI_ROT
 ```
 
-Tạo sự cố thật bằng tải giả.
+Tạo sự cố thật bằng tải giả trên máy thật.
 
 ```powershell
 python stresscpu.py
 python stressram.py
 ```
 
+Thử cảnh báo giả: tạo tải CPU dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng" và không có tin nhắn. Tạo tải trên 40 giây thì có tin nhắn.
+
 Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 30 giây.
+
+Muốn thử lại một cảnh báo đã gửi trong thời gian nghỉ, tắt `canhbao.py`, xóa `trang_thai_canh_bao.json` rồi chạy lại.
+
+## 8.1. Chạy thêm máy ảo
+
+Trên máy chủ giám sát cần mở cổng Kafka 9094 và địa chỉ 192.168.56.1 của card Host-only, đã khai báo trong `docker-compose.yml`. Máy ảo Ubuntu có hai card mạng, card NAT để vào mạng ngoài và cổng chuyển tiếp 2222 cho SSH, card Host-only để gửi vào Kafka.
+
+Trên máy ảo, cài `python3-venv`, tạo môi trường ảo và cài `psutil`, `confluent-kafka`, `python-dotenv`. Chép `sysinfo.py`, `producer.py`, `config.ini`, thư mục `common` sang máy ảo bằng `scp`, rồi sửa trong `config.ini` của máy ảo:
+
+```ini
+bootstrap_servers = 192.168.56.1:9094
+```
+
+Đặt múi giờ `Asia/Ho_Chi_Minh` cho máy ảo, rồi chạy `python producer.py`. Tên máy trên Grafana và trong cảnh báo lấy từ tên máy của hệ điều hành.
+
+Tạo tải CPU trên máy ảo để thử:
+
+```bash
+timeout 70 python3 -c "while True: pass"
+```
 
 ## 9. Hạn chế
 
-- ksqlDB báo ngay lần đầu vượt ngưỡng nên ảnh cảnh báo chủ yếu thấy phần đầu của đợt vượt ngưỡng.
-- Luật ổ đĩa đang cố định cho ổ C và D.
-- Mới thử trên một máy và một nút Kafka.
+- Cảnh báo được gửi sau khoảng thời gian xác nhận, mặc định 30 giây, cộng thêm thời gian xử lý của trí tuệ nhân tạo, vẽ ảnh và gửi tin. Số đo nằm trong `benchmark.csv`.
+- Ngưỡng thô trong ksqlDB là hằng số, phải giữ thấp hơn mức cảnh báo.
+- Mới thử trên một nút Kafka và hai máy, một máy thật và một máy ảo.
+- Đồng hồ giữa các máy có thể lệch nên thời điểm cảnh báo lấy theo giờ của máy chủ giám sát.
 - Số liệu và tên tiến trình được gửi tới dịch vụ Gemini của Google khi có cảnh báo.
 
 ## 10. Dừng hệ thống

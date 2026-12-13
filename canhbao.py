@@ -1,20 +1,71 @@
 import json
 import time
+from datetime import datetime
 
 from confluent_kafka import Consumer  # type: ignore
 
-from common.config import CANHBAO_KAFKA_CONF, KHOANG_NGHI, TOPIC_CANH_BAO
+from common.config import CANHBAO_KAFKA_CONF, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO
 from common.logger import configure_logger
+from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
 from xu_ly import xu_ly_canh_bao
 
 logger = configure_logger("canhbao")
-lan_gui_cuoi = {}
+
+GIAN_CACH_KIEM = 5  # Không hỏi Prometheus quá một lần mỗi 5 giây cho cùng một máy và loại
+TUOI_TOI_DA = 30  # Ứng viên cũ hơn số giây này (tồn trong Kafka) bị bỏ qua, vì số liệu hiện tại không còn khớp
+FILE_TRANG_THAI = THU_MUC_DU_AN / "trang_thai_canh_bao.json"
+LOAI_RESET_KHI_BINH_THUONG = {"DIA_DAY"}  # Loại có khoảng nghỉ dài: về hẳn dưới ngưỡng thì cho báo lại ngay
+BIEN_DO_RESET = 5  # Phải thấp hơn ngưỡng cảnh báo ít nhất số điểm phần trăm này, tránh dao động quanh ngưỡng
+lan_gui_cuoi = {}  # (máy, loại, mức) -> lúc gửi cuối
+lan_kiem_cuoi = {}  # (máy, loại) -> lúc kiểm tra cuối
+da_bao_loai_bo = {}  # (máy, loại) -> lúc ghi nhật ký loại bỏ gần nhất, để không ghi dày
+
+
+def doc_trang_thai():
+    """Nạp lại các lần gửi trước, để chạy lại chương trình không báo lặp lại."""
+    try:
+        with open(FILE_TRANG_THAI, encoding="utf-8") as f:
+            for khoa, lúc in json.load(f).items():
+                host, loai, muc = khoa.split("|")
+                lan_gui_cuoi[(host, loai, muc)] = float(lúc)
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        logger.error(f"Không đọc được {FILE_TRANG_THAI.name}: {e}")
+
+
+def luu_trang_thai():
+    try:
+        with open(FILE_TRANG_THAI, "w", encoding="utf-8") as f:
+            json.dump({"|".join(k): v for k, v in lan_gui_cuoi.items()}, f, ensure_ascii=False)
+    except Exception as e:
+        logger.error(f"Không ghi được {FILE_TRANG_THAI.name}: {e}")
+
+
+def khoang_nghi(loai, muc):
+    return KHOANG_NGHI_RIENG.get((loai, muc), KHOANG_NGHI)
+
+
+def con_nghi(host, loai, muc, bay_gio):
+    """Còn trong thời gian nghỉ không. Mức cảnh báo cũng bị chặn nếu mức nghiêm trọng vừa được báo."""
+    lan_nghiem = lan_gui_cuoi.get((host, loai, MUC_NGHIEM_TRONG), 0)
+    lan_canh = lan_gui_cuoi.get((host, loai, MUC_CANH_BAO), 0)
+    if muc == MUC_NGHIEM_TRONG:
+        return bay_gio - lan_nghiem < khoang_nghi(loai, MUC_NGHIEM_TRONG)
+    return (
+        bay_gio - lan_canh < khoang_nghi(loai, MUC_CANH_BAO)
+        or bay_gio - lan_nghiem < khoang_nghi(loai, MUC_NGHIEM_TRONG)
+    )
 
 
 def main():
+    doc_trang_thai()
     consumer = Consumer(CANHBAO_KAFKA_CONF)
     consumer.subscribe([TOPIC_CANH_BAO])
-    logger.info("Chương trình gửi cảnh báo đang chạy, nhấn Ctrl+C để dừng")
+    logger.info(
+        f"Chương trình gửi cảnh báo đang chạy, xác nhận vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây, "
+        "nhấn Ctrl+C để dừng"
+    )
 
     try:
         while True:
@@ -40,18 +91,64 @@ def main():
                 logger.error(f"Bản ghi không hợp lệ: {e}")
                 continue
 
-            khoa = (host, loai)
             bay_gio = time.time()
-            if bay_gio - lan_gui_cuoi.get(khoa, 0) < KHOANG_NGHI:
+            tuoi = bay_gio - msg.timestamp()[1] / 1000 if msg.timestamp()[1] > 0 else 0
+            if tuoi > TUOI_TOI_DA:
                 continue
+            # Đã gửi mức cao nhất gần đây thì bỏ qua ngay, không cần hỏi Prometheus
+            if bay_gio - lan_gui_cuoi.get((host, loai, MUC_NGHIEM_TRONG), 0) < khoang_nghi(loai, MUC_NGHIEM_TRONG):
+                continue
+            if bay_gio - lan_kiem_cuoi.get((host, loai), 0) < GIAN_CACH_KIEM:
+                continue
+            lan_kiem_cuoi[(host, loai)] = bay_gio
 
-            if isinstance(gia_tri, float):
-                gia_tri = round(gia_tri, 1)
+            gia_tri_mau = round(gia_tri, 1) if isinstance(gia_tri, float) else gia_tri
+            dia = None
+            loai_gui = loai
             try:
-                if xu_ly_canh_bao(host, loai, gia_tri, thoi_gian):
-                    lan_gui_cuoi[khoa] = bay_gio
+                if loai == "MAT_DU_LIEU":
+                    muc = MUC_NGHIEM_TRONG  # Do watchdog đã đếm đủ thời gian
+                else:
+                    ket_qua = kiem_tra(host, loai, gia_tri_mau)
+                    if not ket_qua:
+                        dia_hien, phan_tram_hien = (None, None)
+                        if loai in LOAI_RESET_KHI_BINH_THUONG:
+                            dia_hien, phan_tram_hien = o_dia_nang_nhat(host)
+                        if (
+                            loai in LOAI_RESET_KHI_BINH_THUONG
+                            and phan_tram_hien is not None
+                            and phan_tram_hien < NGUONG_CANH_BAO[loai][0] - BIEN_DO_RESET
+                        ):
+                            # Đã xuống hẳn dưới ngưỡng cảnh báo, lần vượt sau được báo ngay
+                            da_xoa = False
+                            for muc_xoa in (MUC_CANH_BAO, MUC_NGHIEM_TRONG):
+                                da_xoa |= lan_gui_cuoi.pop((host, loai, muc_xoa), None) is not None
+                            if da_xoa:
+                                luu_trang_thai()
+                        if bay_gio - da_bao_loai_bo.get((host, loai), 0) > 60:
+                            da_bao_loai_bo[(host, loai)] = bay_gio
+                            logger.info(
+                                f"Chưa đủ {THOI_GIAN_XAC_NHAN} giây vượt ngưỡng, chưa báo {loai} của {host}"
+                            )
+                        continue
+                    muc, gia_tri_cua_so = ket_qua
+                    if loai == "DIA_DAY":
+                        dia, phan_tram = o_dia_nang_nhat(host)
+                        if dia:
+                            loai_gui = loai_theo_o_dia(dia)
+                            gia_tri_mau = round(phan_tram, 1)
+                if con_nghi(host, loai, muc, bay_gio):
+                    continue
+                # Dùng giờ của máy chủ giám sát, vì giờ trên mẫu là giờ máy gửi và có thể lệch so với Prometheus
+                thoi_gian = datetime.fromtimestamp(time.time()).strftime("%Y-%m-%d %H:%M:%S")
+                logger.info(
+                    f"Xác nhận {loai} của {host}, mức {muc}, vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây"
+                )
+                if xu_ly_canh_bao(host, loai_gui, gia_tri_mau, thoi_gian, muc=muc, dia=dia):
+                    lan_gui_cuoi[(host, loai, muc)] = time.time()
+                    luu_trang_thai()
             except Exception as e:
-                logger.error(f"Lỗi khi xử lý cảnh báo: {type(e).__name__}: {e}")
+                logger.error(f"Lỗi khi xử lý cảnh báo {loai}: {type(e).__name__}: {e}")
     except KeyboardInterrupt:
         logger.info("Đã dừng")
     finally:

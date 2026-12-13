@@ -103,6 +103,8 @@ def lay_du_lieu(host, t_canh_bao=None):
     try:
         du_lieu["disk_gb"]["da_dung"] = _chuoi_theo_nhan("system_disk_used_gb", "disk", host, bat_dau, ket_thuc)
         du_lieu["disk_gb"]["con_trong"] = _chuoi_theo_nhan("system_disk_free_gb", "disk", host, bat_dau, ket_thuc)
+        for khoa in ("da_dung", "con_trong"):
+            du_lieu["disk_gb"][khoa] = {o: c for o, c in du_lieu["disk_gb"][khoa].items() if not o.startswith("/dev/loop")}
     except Exception as loi:
         logger.error(f"Không lấy được dung lượng ổ đĩa theo thời gian: {type(loi).__name__}")
     try:
@@ -133,7 +135,11 @@ def lay_du_lieu(host, t_canh_bao=None):
             "/api/v1/query",
             {"query": f'system_disk_percent{{host="{_nhan_host(host)}"}}', "time": ket_thuc},
         )
-        du_lieu["disk"] = {r["metric"].get("disk", "?"): float(r["value"][1]) for r in ket_qua}
+        du_lieu["disk"] = {
+            r["metric"].get("disk", "?"): float(r["value"][1])
+            for r in ket_qua
+            if not r["metric"].get("disk", "").startswith("/dev/loop")
+        }
     except Exception as loi:
         logger.error(f"Không lấy được dung lượng ổ đĩa: {type(loi).__name__}")
 

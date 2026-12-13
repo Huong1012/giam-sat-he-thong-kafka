@@ -1,9 +1,10 @@
 """Xử lý một cảnh báo: lấy số liệu, nhờ AI nhận định, vẽ ảnh, gửi đi."""
+import csv
 import time
 from datetime import datetime
 
 from ai_tom_tat import tom_tat
-from common.config import DOI_TOI, THU_MUC_ANH
+from common.config import DOI_TOI, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
 from common.logger import configure_logger
 from gui_tin import gui_discord, gui_telegram
 from thu_thap import lay_du_lieu
@@ -16,12 +17,29 @@ TEN_LOAI = {
     "CPU_CAO": "CPU cao",
     "DIA_DAY_C": "Ổ đĩa C đầy",
     "DIA_DAY_D": "Ổ đĩa D đầy",
+    "DIA_DAY": "Ổ đĩa đầy",
     "SWAP_CAO": "Swap cao",
     "PIN_YEU": "Pin yếu",
     "GOI_ROT": "Mạng rớt gói",
     "MAT_DU_LIEU": "Mất dữ liệu từ máy",
 }
 DON_VI = {"MAT_DU_LIEU": " giây", "GOI_ROT": " gói/giây"}
+TEN_MUC = {"canh_bao": "CẢNH BÁO", "nghiem_trong": "NGHIÊM TRỌNG"}
+FILE_DO_TRE = THU_MUC_DU_AN / "benchmark.csv"
+
+
+def ghi_do_tre(hang):
+    """Ghi thời gian từng bước của cảnh báo thật vào benchmark.csv để đo độ trễ."""
+    moi = not FILE_DO_TRE.exists()
+    with open(FILE_DO_TRE, "a", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        if moi:
+            w.writerow([
+                "thoi_gian_mau_xac_nhan", "may", "loai", "muc", "giay_cho_so_lieu", "giay_lay_so_lieu",
+                "giay_ai", "giay_ve_anh", "giay_gui", "giay_tu_mau_xac_nhan_den_gui",
+                "giay_tu_luc_bat_dau_vuot_den_gui",
+            ])
+        w.writerow(hang)
 
 
 def nhan_dinh_du_phong(canh_bao, du_lieu):
@@ -37,7 +55,7 @@ def nhan_dinh_du_phong(canh_bao, du_lieu):
     return "\n".join(dong)
 
 
-def gia_tri_o_dia(loai, du_lieu, t_canh_bao):
+def gia_tri_o_dia(loai, du_lieu, t_canh_bao, dia=None):
     """Với cảnh báo ổ đĩa, trả về dạng 'đã dùng/tổng GB' lấy tại điểm gần lúc cảnh báo nhất. Không có thì trả None."""
     if loai == "RAM_CAO":
         c = du_lieu.get("chuoi", {})
@@ -47,9 +65,9 @@ def gia_tri_o_dia(loai, du_lieu, t_canh_bao):
         gd = min(d, key=lambda p: abs(p[0] - t_canh_bao))[1]
         gf = min(f, key=lambda p: abs(p[0] - t_canh_bao))[1]
         return f"{gd:.1f}/{gd + gf:.1f} GB".replace(".", ",")
-    if not loai.startswith("DIA_DAY_"):
+    if not loai.startswith("DIA_DAY"):
         return None
-    o = loai[-1] + ":"
+    o = dia or (loai[-1] + ":")
     gb = du_lieu.get("disk_gb", {})
     da_dung = gb.get("da_dung", {}).get(o)
     con_trong = gb.get("con_trong", {}).get(o)
@@ -68,7 +86,7 @@ def doi_thoi_gian(thoi_gian):
         return time.time() - 2
 
 
-def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False):
+def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_trong", dia=None):
     bat_dau = time.time()
     t_canh_bao = doi_thoi_gian(thoi_gian)
     # Chờ để số liệu sau thời điểm cảnh báo kịp đi qua Kafka và Prometheus
@@ -78,7 +96,10 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False):
     canh_bao = {
         "host": host,
         "loai": loai,
-        "ten_loai": TEN_LOAI.get(loai, loai),
+        "ten_loai": TEN_LOAI.get(loai, loai) if not (loai == "DIA_DAY" and dia) else f"Ổ đĩa {dia} đầy",
+        "muc": muc,
+        "ten_muc": TEN_MUC.get(muc, "CẢNH BÁO"),
+        "dia": dia,
         "don_vi": DON_VI.get(loai, "%"),
         "gia_tri": gia_tri,
         "thoi_gian": thoi_gian,
@@ -97,7 +118,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False):
                 (t, float(gia_tri) if t_canh_bao - 12 <= t <= t_canh_bao + 5 else 0.0) for t in moc
             ]
             canh_bao["mo_phong"] = True
-    gia_tri_gb = gia_tri_o_dia(loai, du_lieu, t_canh_bao)
+    gia_tri_gb = gia_tri_o_dia(loai, du_lieu, t_canh_bao, dia)
     if gia_tri_gb:
         canh_bao["gia_tri_chu"] = gia_tri_gb
 
@@ -119,7 +140,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False):
 
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri}".replace(".", ",") + canh_bao["don_vi"]
     chu_thich = (
-        f"{'[CHẠY THỬ] ' if chay_thu else ''}CẢNH BÁO: {canh_bao['ten_loai']}\n"
+        f"{'[CHẠY THỬ] ' if chay_thu else ''}{canh_bao['ten_muc']}: {canh_bao['ten_loai']}\n"
         f"Máy: {host}\nGiá trị: {gia_tri_hien_thi}\nThời điểm: {thoi_gian}"
     )
     t0 = time.time()
@@ -127,9 +148,18 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False):
     ok_disc = gui_discord(anh, chu_thich)
     t_gui = time.time() - t0
 
+    tong_tu_mau = time.time() - t_canh_bao
+    if not chay_thu:
+        try:
+            ghi_do_tre([
+                thoi_gian, host, loai, muc, f"{max(cho, 0):.1f}", f"{t_so_lieu:.1f}", f"{t_ai:.1f}", f"{t_ve:.1f}",
+                f"{t_gui:.1f}", f"{tong_tu_mau:.1f}", f"{tong_tu_mau + THOI_GIAN_XAC_NHAN:.1f}",
+            ])
+        except OSError as loi:
+            logger.error(f"Không ghi được benchmark.csv: {loi}")
     logger.info(
         f"Cảnh báo {loai} của {host}: số liệu {t_so_lieu:.1f}s, AI {t_ai:.1f}s, vẽ ảnh {t_ve:.1f}s, "
-        f"gửi {t_gui:.1f}s, tổng {time.time() - bat_dau:.1f}s, "
+        f"gửi {t_gui:.1f}s, tổng xử lý {time.time() - bat_dau:.1f}s, từ mẫu xác nhận đến lúc gửi {tong_tu_mau:.1f}s, "
         f"Telegram {'ok' if ok_tele else 'lỗi'}, Discord {'ok' if ok_disc else 'không gửi'}, ảnh {duong_dan.name}"
     )
     return ok_tele or ok_disc

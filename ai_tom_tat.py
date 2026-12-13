@@ -29,6 +29,7 @@ NGU_CANH = {
     "PIN_YEU": "Pin yếu và máy không cắm sạc, có nguy cơ tắt máy.",
     "DIA_DAY_C": "Ổ đĩa C gần đầy, giá trị là phần trăm dung lượng đã dùng.",
     "DIA_DAY_D": "Ổ đĩa D gần đầy, giá trị là phần trăm dung lượng đã dùng.",
+    "DIA_DAY": "Một ổ đĩa gần đầy, giá trị là phần trăm dung lượng đã dùng.",
     "GOI_ROT": "Card mạng đang rớt gói, giá trị là tổng số gói rớt mỗi giây cả hai chiều. Nguyên nhân thường là đường truyền hoặc Wi-Fi yếu, driver mạng, hoặc card mạng quá tải.",
     "SWAP_CAO": "Vùng nhớ tráo đổi dùng nhiều, thường do RAM thật không đủ.",
 }
@@ -37,7 +38,7 @@ NGU_CANH = {
 def tao_noi_dung(canh_bao, du_lieu):
     dong = [
         "Bạn là kỹ sư vận hành hệ thống. Dưới đây là cảnh báo và số liệu của máy trong vài phút gần nhất.",
-        f"Cảnh báo: {canh_bao['ten_loai']}, giá trị {canh_bao['gia_tri']}{canh_bao['don_vi']}, máy {canh_bao['host']}, lúc {canh_bao['thoi_gian']}.",
+        f"Cảnh báo mức {canh_bao.get('ten_muc', 'CẢNH BÁO').lower()}: {canh_bao['ten_loai']}, giá trị {canh_bao['gia_tri']}{canh_bao['don_vi']}, máy {canh_bao['host']}, lúc {canh_bao['thoi_gian']}.",
         "",
         f"Số liệu bắt đầu từ {CUA_SO_GIAY // 60} phút trước cảnh báo và kết thúc khoảng {SAU_CANH_BAO} giây sau cảnh báo, "
         "nên giá trị cuối cùng có thể đã hạ so với lúc cảnh báo. Hãy nhận định theo thời điểm cảnh báo.",

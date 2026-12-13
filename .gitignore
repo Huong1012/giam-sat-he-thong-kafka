@@ -8,3 +8,10 @@ anh_canh_bao/
 *.tmp
 Claude outputs/
 .vscode/
+
+# Sao lưu và kết quả đo
+*.bak
+*.bak[0-9]
+sao_luu_truoc_nguong/
+
+trang_thai_canh_bao.json

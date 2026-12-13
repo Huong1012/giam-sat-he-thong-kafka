@@ -37,6 +37,13 @@ CANHBAO_KAFKA_CONF = {
     "auto.offset.reset": "latest",
 }
 KHOANG_NGHI = config.getint("CANHBAO", "khoang_nghi")
+# Khoảng nghỉ riêng theo (loại, mức), loại nào không khai báo thì dùng KHOANG_NGHI
+KHOANG_NGHI_RIENG = {}
+if config.has_section("KHOANG_NGHI"):
+    for _khoa, _loai in (("dia", "DIA_DAY"), ("cpu", "CPU_CAO"), ("ram", "RAM_CAO"), ("swap", "SWAP_CAO"), ("pin", "PIN_YEU"), ("rot", "GOI_ROT")):
+        for _muc in ("canh_bao", "nghiem_trong"):
+            if config.has_option("KHOANG_NGHI", f"{_khoa}_{_muc}"):
+                KHOANG_NGHI_RIENG[(_loai, _muc)] = config.getint("KHOANG_NGHI", f"{_khoa}_{_muc}")
 
 logging_config = {
     "filename": THU_MUC_DU_AN / config.get("LOGGING", "file_name"),
@@ -54,10 +61,27 @@ CAC_MO_HINH_AI = [m.strip() for m in config.get("AI", "cac_mo_hinh").split(",") 
 THOI_GIAN_CHO_AI = config.getint("AI", "thoi_gian_cho")
 
 THU_MUC_ANH = THU_MUC_DU_AN / config.get("ANH", "thu_muc")
-NGUONG_VE = config.getfloat("ANH", "nguong")
-NGUONG_SWAP = config.getfloat("ANH", "nguong_swap")
-NGUONG_PIN = config.getfloat("ANH", "nguong_pin")
-NGUONG_ROT = config.getfloat("ANH", "nguong_rot")
+THOI_GIAN_XAC_NHAN = config.getint("NGUONG", "thoi_gian_giay")
+
+
+def _nguong(khoa):
+    return (config.getfloat("NGUONG", khoa + "_canh_bao"), config.getfloat("NGUONG", khoa + "_nghiem_trong"))
+
+
+# Mỗi loại cảnh báo có hai mức: (cảnh báo, nghiêm trọng)
+NGUONG_CANH_BAO = {
+    "CPU_CAO": _nguong("cpu"),
+    "RAM_CAO": _nguong("ram"),
+    "DIA_DAY": _nguong("dia"),
+    "SWAP_CAO": _nguong("swap"),
+    "PIN_YEU": _nguong("pin"),
+    "GOI_ROT": _nguong("rot"),
+}
+# Đường ngưỡng vẽ trong ảnh lấy theo mức cảnh báo
+NGUONG_VE = NGUONG_CANH_BAO["CPU_CAO"][0]
+NGUONG_SWAP = NGUONG_CANH_BAO["SWAP_CAO"][0]
+NGUONG_PIN = NGUONG_CANH_BAO["PIN_YEU"][0]
+NGUONG_ROT = NGUONG_CANH_BAO["GOI_ROT"][0]
 
 WATCHDOG_CHU_KY = config.getint("WATCHDOG", "chu_ky_giay")
 MAT_DU_LIEU_GIAY = config.getint("WATCHDOG", "mat_du_lieu_giay")
