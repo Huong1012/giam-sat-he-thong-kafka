@@ -90,7 +90,7 @@ def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_
 
 
 def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, tieu_de=None):
-    """Một ổ đĩa: vùng xếp chồng đã dùng và còn trống bằng GB, đường ngưỡng 90% của ổ đó."""
+    """Một ổ đĩa: đường đã dùng và còn trống bằng GB, đường ngưỡng 90% của ổ đó."""
     if not da_dung or not con_trong:
         _dinh_dang_truc(ax, f"{tieu_de} (GB)" if tieu_de else f"Ổ {ten.rstrip(':')} (GB)")
         _khong_co_du_lieu(ax)
@@ -107,7 +107,8 @@ def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, tieu_de=None):
     tong = max(d + t for d, t in zip(dung, trong))
     nguong_gb = tong * NGUONG_VE / 100
     _dinh_dang_truc(ax, f"{tieu_de}: tổng {so(tong, 1 if tong < 100 else 0)} GB" if tieu_de else f"Ổ {ten.rstrip(':')}: tổng {so(tong, 0)} GB")
-    ax.stackplot(x, dung, trong, colors=[VANG, XANH_LA], alpha=0.75, labels=["Đang dùng", "Còn trống"])
+    ax.plot(x, dung, color=VANG, linewidth=2, label="Đang dùng")
+    ax.plot(x, trong, color=XANH_LA, linewidth=2, label="Còn trống")
     ax.fill_between(x, nguong_gb, dung, where=[v >= nguong_gb for v in dung], color=DO, alpha=0.8,
                     interpolate=True, label="Vượt ngưỡng")
     ax.axhline(nguong_gb, color=DO, linestyle="--", linewidth=1, label=f"Ngưỡng {NGUONG_VE:.0f}%")
@@ -125,7 +126,19 @@ def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
     if not muc:
         _khong_co_du_lieu(ax)
         return
-    ten = [(m[0][:16] + "…") if len(m[0]) > 17 else m[0] for m in muc][::-1]
+    # Tiến trình trùng tên thì đánh số (1), (2) để phân biệt từng thanh
+    tong_ten = {}
+    for m in muc:
+        tong_ten[m[0]] = tong_ten.get(m[0], 0) + 1
+    da_dem = {}
+    ten_day_du = []
+    for m in muc:
+        if tong_ten[m[0]] > 1:
+            da_dem[m[0]] = da_dem.get(m[0], 0) + 1
+            ten_day_du.append(f"{m[0][:13]}… ({da_dem[m[0]]})" if len(m[0]) > 17 else f"{m[0]} ({da_dem[m[0]]})")
+        else:
+            ten_day_du.append((m[0][:16] + "…") if len(m[0]) > 17 else m[0])
+    ten = ten_day_du[::-1]
     gia_tri = [m[1] for m in muc][::-1]
     mau = [DO if (nguong and v >= nguong) else XANH_DUONG for v in gia_tri]
     # Dùng vị trí số thay cho tên, vì nhiều tiến trình có thể trùng tên

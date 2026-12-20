@@ -68,6 +68,7 @@ def tao_noi_dung(canh_bao, du_lieu):
         "Nguyên nhân có thể: dựa vào số liệu trên, nêu tên tiến trình nếu có liên quan.",
         "Đề xuất: một việc cụ thể nên làm ngay.",
         "Chỉ dùng số liệu đã cho, không bịa thêm.",
+        "Viết tỷ lệ bằng ký hiệu %, ví dụ 81,2%, không viết chữ phần trăm.",
     ]
     return "\n".join(dong)
 

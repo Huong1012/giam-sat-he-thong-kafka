@@ -154,6 +154,8 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
     if nhan_dinh:
         # Gemini hay viết số thập phân bằng dấu chấm, đổi sang dấu phẩy cho đồng nhất với phần còn lại
         nhan_dinh = re.sub(r"(\d)\.(\d)", r"\1,\2", nhan_dinh)
+        # Số đứng trước chữ "phần trăm" thì viết thành ký hiệu %
+        nhan_dinh = re.sub(r"(\d)\s*phần trăm", r"\1%", nhan_dinh)
     nguon = "Gemini"
     if not nhan_dinh:
         nhan_dinh = nhan_dinh_du_phong(canh_bao, du_lieu)
