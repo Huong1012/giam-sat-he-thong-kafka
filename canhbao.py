@@ -136,7 +136,7 @@ def main():
                     muc, gia_tri_cua_so = ket_qua
                     if loai == "DIA_DAY":
                         dia, phan_tram = o_dia_nang_nhat(host)
-                        if dia:
+                        if dia and phan_tram is not None:
                             loai_gui = loai_theo_o_dia(dia)
                             gia_tri_mau = round(phan_tram, 1)
                 if con_nghi(host, loai, muc, bay_gio):
