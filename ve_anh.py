@@ -1,6 +1,6 @@
 """Dựng ảnh báo cáo sự cố: biểu đồ số liệu, tiến trình tốn tài nguyên và nhận định của AI."""
 import io
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import matplotlib  # type: ignore
 
@@ -90,35 +90,26 @@ def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_
 
 
 def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, tieu_de=None):
-    """Một ổ đĩa: đường đã dùng và còn trống bằng GB, đường ngưỡng 90% của ổ đó."""
+    """Một ổ đĩa: đường phần trăm dung lượng đã dùng, cùng kiểu và cùng ngưỡng với biểu đồ CPU và RAM."""
+    ten_o = tieu_de or f"Ổ {ten.rstrip(':')}"
     if not da_dung or not con_trong:
-        _dinh_dang_truc(ax, f"{tieu_de} (GB)" if tieu_de else f"Ổ {ten.rstrip(':')} (GB)")
+        _dinh_dang_truc(ax, f"{ten_o} (%)")
         _khong_co_du_lieu(ax)
         return
     n = min(len(da_dung), len(con_trong))
-    x = [datetime.fromtimestamp(t) for t, _ in da_dung[-n:]]
-    dung = [v for _, v in da_dung[-n:]]
-    trong = [v for _, v in con_trong[-n:]]
-    if n < 2:
-        # Mới có một điểm thì vùng tô không hiện, kéo dài thêm một bước để vẫn thấy
-        x.append(x[0] + timedelta(seconds=BUOC_GIAY))
-        dung.append(dung[0])
-        trong.append(trong[0])
-    tong = max(d + t for d, t in zip(dung, trong))
-    nguong_gb = tong * NGUONG_VE / 100
-    _dinh_dang_truc(ax, f"{tieu_de}: tổng {so(tong, 1 if tong < 100 else 0)} GB" if tieu_de else f"Ổ {ten.rstrip(':')}: tổng {so(tong, 0)} GB")
-    ax.plot(x, dung, color=VANG, linewidth=2, label="Đang dùng")
-    ax.plot(x, trong, color=XANH_LA, linewidth=2, label="Còn trống")
-    ax.fill_between(x, nguong_gb, dung, where=[v >= nguong_gb for v in dung], color=DO, alpha=0.8,
-                    interpolate=True, label="Vượt ngưỡng")
-    ax.axhline(nguong_gb, color=DO, linestyle="--", linewidth=1, label=f"Ngưỡng {NGUONG_VE:.0f}%")
-    ax.axvline(datetime.fromtimestamp(t_canh_bao), color=CHU, linestyle=":", linewidth=1.3, label="Lúc cảnh báo")
-    ax.set_xlim(datetime.fromtimestamp(khoang[0]), datetime.fromtimestamp(khoang[1]))
-    ax.set_ylim(0, tong)
-    ax.xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=4, minticks=3))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M:%S"))
-    ax.legend(facecolor=O_NEN, edgecolor=LUOI, labelcolor=CHU, fontsize=7.5, loc="upper center",
-              bbox_to_anchor=(0.5, -0.17), ncol=3)
+    chuoi = []
+    for (t, d), (_, tr) in zip(da_dung[-n:], con_trong[-n:]):
+        if d + tr > 0:
+            chuoi.append((t, d / (d + tr) * 100))
+    if len(chuoi) == 1:
+        # Mới có một điểm thì kéo dài thêm một bước để vẫn thấy đường
+        chuoi.append((chuoi[0][0] + BUOC_GIAY, chuoi[0][1]))
+    tong = max(d + t for (_, d), (_, t) in zip(da_dung[-n:], con_trong[-n:]))
+    # Dung lượng ổ đĩa đổi chậm nên thu hẹp trục dưới để thấy rõ mức đang dùng so với ngưỡng
+    gia_tri = [v for _, v in chuoi]
+    day = max(0, int((min(gia_tri + [NGUONG_VE]) - 20) // 10 * 10)) if gia_tri else 0
+    _ve_chuoi(ax, f"{ten_o} (%), tổng {so(tong, 1 if tong < 100 else 0)} GB", [(chuoi, "Đã dùng", VANG)],
+              t_canh_bao, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day)
 
 
 def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
@@ -202,7 +193,7 @@ def ve(canh_bao, du_lieu):
               [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
     _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Tốc độ mạng (KB/s)",
               [(c.get("gui"), "Gửi", XANH_LA), (c.get("nhan"), "Nhận", XANH_DUONG)], t_cb, khoang)
-    # Hàng 3: mỗi ổ đĩa một biểu đồ riêng, tính bằng GB
+    # Hàng 3: mỗi ổ đĩa một biểu đồ riêng, tính bằng phần trăm dung lượng đã dùng
     gb = du_lieu["disk_gb"]
     cac_o = [o for o in sorted(set(gb["da_dung"]) & set(gb["con_trong"]))
              if gb["da_dung"][o] and gb["da_dung"][o][-1][1] + gb["con_trong"][o][-1][1] > 0][:3]
