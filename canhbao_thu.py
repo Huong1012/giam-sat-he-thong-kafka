@@ -6,12 +6,12 @@ import sys
 import time
 from datetime import datetime
 
-from common.config import TEN_MAY
+from common.config import NGUONG_CANH_BAO, TEN_MAY
 from thu_thap import lay_du_lieu
 from xu_ly import xu_ly_canh_bao
 
 loai = sys.argv[1] if len(sys.argv) > 1 else "RAM_CAO"
-muc = sys.argv[2] if len(sys.argv) > 2 else "nghiem_trong"
+muc = sys.argv[2] if len(sys.argv) > 2 else None
 dia = None
 du_lieu = lay_du_lieu(TEN_MAY)
 chuoi = {"RAM_CAO": "ram", "CPU_CAO": "cpu", "SWAP_CAO": "swap", "PIN_YEU": "pin", "GOI_ROT": "rot_tong"}.get(loai)
@@ -29,6 +29,15 @@ elif loai.startswith("DIA_DAY_"):
     gia_tri = du_lieu["disk"].get(loai[-1] + ":", 0.0)
 elif loai == "MAT_DU_LIEU":
     gia_tri = 45.0
+
+if muc is None:
+    # Không chỉ định mức thì chọn theo giá trị so với ngưỡng, để ngưỡng ghi trong tin khớp với số liệu
+    khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
+    if khoa in NGUONG_CANH_BAO:
+        nguong_cb, nguong_nt = NGUONG_CANH_BAO[khoa]
+        muc = "nghiem_trong" if (gia_tri <= nguong_nt if khoa == "PIN_YEU" else gia_tri >= nguong_nt) else "canh_bao"
+    else:
+        muc = "nghiem_trong"
 
 thoi_gian = datetime.fromtimestamp(t_dinh).strftime("%Y-%m-%d %H:%M:%S")
 print(f"Chạy thử cảnh báo {loai} lúc {thoi_gian}, giá trị {gia_tri:.1f}. Đây không phải cảnh báo thật, ảnh sẽ ghi CHẠY THỬ.")

@@ -25,8 +25,8 @@ NHAN_CHUOI = {
 }
 
 NGU_CANH = {
-    "MAT_DU_LIEU": "Máy ngừng gửi số liệu, không có số liệu mới. Nguyên nhân có thể nằm ở chương trình thu thập, Kafka hoặc đường truyền; số liệu bên dưới chỉ là đoạn trước khi mất.",
-    "PIN_YEU": "Pin yếu và máy không cắm sạc, có nguy cơ tắt máy.",
+    "MAT_DU_LIEU": "Thiết bị ngừng gửi số liệu, không có số liệu mới. Nguyên nhân có thể nằm ở chương trình thu thập, Kafka hoặc đường truyền; số liệu bên dưới chỉ là đoạn trước khi mất.",
+    "PIN_YEU": "Pin yếu và thiết bị không cắm sạc, có nguy cơ tắt máy.",
     "DIA_DAY_C": "Ổ đĩa C gần đầy, giá trị là phần trăm dung lượng đã dùng.",
     "DIA_DAY_D": "Ổ đĩa D gần đầy, giá trị là phần trăm dung lượng đã dùng.",
     "DIA_DAY": "Một ổ đĩa gần đầy, giá trị là phần trăm dung lượng đã dùng.",
@@ -37,8 +37,8 @@ NGU_CANH = {
 
 def tao_noi_dung(canh_bao, du_lieu):
     dong = [
-        "Bạn là kỹ sư vận hành hệ thống. Dưới đây là cảnh báo và số liệu của máy trong vài phút gần nhất.",
-        f"Cảnh báo mức {canh_bao.get('ten_muc', 'CẢNH BÁO').lower()}: {canh_bao['ten_loai']}, giá trị {canh_bao['gia_tri']}{canh_bao['don_vi']}, máy {canh_bao['host']}, lúc {canh_bao['thoi_gian']}.",
+        "Bạn là kỹ sư vận hành hệ thống. Dưới đây là cảnh báo và số liệu của thiết bị trong vài phút gần nhất.",
+        f"Cảnh báo mức {canh_bao.get('ten_muc', 'CẢNH BÁO').lower()}: {canh_bao['ten_loai']}, giá trị {canh_bao['gia_tri']}{canh_bao['don_vi']}, thiết bị {canh_bao['host']}, lúc {canh_bao['thoi_gian']}.",
         "",
         f"Số liệu bắt đầu từ {CUA_SO_GIAY // 60} phút trước cảnh báo và kết thúc khoảng {SAU_CANH_BAO} giây sau cảnh báo, "
         "nên giá trị cuối cùng có thể đã hạ so với lúc cảnh báo. Hãy nhận định theo thời điểm cảnh báo.",

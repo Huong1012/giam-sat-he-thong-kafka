@@ -28,7 +28,7 @@ TEN_LOAI = {
     "SWAP_CAO": "Swap cao",
     "PIN_YEU": "Pin yếu",
     "GOI_ROT": "Mạng rớt gói",
-    "MAT_DU_LIEU": "Mất dữ liệu từ máy",
+    "MAT_DU_LIEU": "Mất dữ liệu từ thiết bị",
 }
 DON_VI = {"MAT_DU_LIEU": " giây", "GOI_ROT": " gói/giây"}
 TEN_MUC = {"canh_bao": "CẢNH BÁO", "nghiem_trong": "NGHIÊM TRỌNG"}
@@ -142,6 +142,10 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
             canh_bao["mo_phong"] = True
     gia_tri_gb = gia_tri_o_dia(loai, du_lieu, t_canh_bao, dia)
     if gia_tri_gb:
+        # Ghi cả phần trăm để đối chiếu thẳng với ngưỡng, kèm dung lượng cho dễ hình dung
+        if isinstance(gia_tri, (int, float)):
+            phan_tram_chu = f"{gia_tri:g}".replace(".", ",")
+            gia_tri_gb = f"{phan_tram_chu}% ({gia_tri_gb})"
         canh_bao["gia_tri_chu"] = gia_tri_gb
 
     t0 = time.time()
@@ -169,7 +173,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
     bieu_tuong = "🔴" if muc == "nghiem_trong" else "🟠"
     dong_tin = [
         f"{'[CHẠY THỬ] ' if chay_thu else ''}{bieu_tuong} {canh_bao['ten_muc']}: {canh_bao['ten_loai']}",
-        f"Máy: {host}",
+        f"Thiết bị: {host}",
         f"Giá trị: {gia_tri_hien_thi}",
     ]
     nguong_dong = dong_nguong(loai, muc)
