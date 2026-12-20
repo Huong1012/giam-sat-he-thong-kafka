@@ -2077,20 +2077,25 @@
           "uid": "${DS_PROMETHEUS}"
         },
         "query": {
-          "query": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \".*\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
+          "query": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
           "refId": "host"
         },
-        "definition": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \".*\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
+        "definition": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
         "refresh": 2,
-        "multi": false,
+        "multi": true,
         "includeAll": false,
         "sort": 0,
         "current": {
           "selected": true,
-          "text": "Tất cả",
-          "value": ".*"
+          "text": [
+            "Tất cả"
+          ],
+          "value": [
+            "$__all"
+          ]
         },
-        "regex": "/host=\"(?<text>[^\"]+)\",\\s*re=\"(?<value>[^\"]+)\"/"
+        "regex": "/host=\"(?<text>[^\"]+)\",\\s*re=\"(?<value>[^\"]+)\"/",
+        "allValue": ".*"
       }
     ]
   },
