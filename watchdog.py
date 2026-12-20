@@ -8,6 +8,7 @@ import requests  # type: ignore
 from confluent_kafka import Producer  # type: ignore
 
 from common.config import (
+    TEN_HIEN_THI,
     MAT_DU_LIEU_GIAY,
     PROMETHEUS_URL,
     PRODUCER_KAFKA_CONF,
@@ -45,7 +46,12 @@ def hoi_tuoi_so_lieu():
         timeout=10,
     )
     kq.raise_for_status()
-    return {r["metric"]["host"]: float(r["value"][1]) for r in kq.json()["data"]["result"]}
+    # Bỏ qua chuỗi số liệu mang tên gốc của máy đã được đổi tên hiển thị, đó là dữ liệu cũ còn sót lại trên Prometheus
+    return {
+        r["metric"]["host"]: float(r["value"][1])
+        for r in kq.json()["data"]["result"]
+        if r["metric"]["host"].lower() not in TEN_HIEN_THI
+    }
 
 
 def main():
