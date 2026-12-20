@@ -8,6 +8,8 @@ from prometheus_client import Gauge, start_http_server  # type: ignore
 from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU, ten_hien_thi
 from common.logger import configure_logger
 
+GIAY_IN_TOM_TAT = 10  # màn hình in tóm tắt số liệu mới nhất mỗi 10 giây
+
 logger = configure_logger("consumer")
 
 cpu = Gauge("system_cpu_percent", "Phần trăm CPU tổng", ["host"])
@@ -124,6 +126,8 @@ def main():
     logger.info(f"Consumer chạy, số liệu tại http://localhost:{CONG_METRICS}/metrics")
     logger.info("Nhấn Ctrl+C để dừng")
 
+    moi_nhat: dict = {}
+    lan_in_cuoi = 0.0
     try:
         while True:
             msg = consumer.poll(1.0)
@@ -141,10 +145,18 @@ def main():
             try:
                 ban_ghi = json.loads(du_lieu.decode("utf-8"))
                 cap_nhat_chi_so(ban_ghi)
+                # Từng bản ghi chỉ ghi vào tệp nhật ký, màn hình chỉ in tóm tắt định kỳ để terminal không bị dồn chữ
                 logger.info(
                     f"Đã nhận: {ban_ghi['host']} "
-                    f"cpu={ban_ghi['cpu']}% ram={ban_ghi['ram']}%"
+                    f"cpu={ban_ghi['cpu']}% ram={ban_ghi['ram']}%",
+                    extra={"chi_file": True},
                 )
+                moi_nhat[ten_hien_thi(ban_ghi["host"])] = (ban_ghi["cpu"], ban_ghi["ram"])
+                if time.time() - lan_in_cuoi >= GIAY_IN_TOM_TAT:
+                    logger.info("Mới nhất: " + " | ".join(
+                        f"{host} cpu={cpu}% ram={ram}%" for host, (cpu, ram) in moi_nhat.items()
+                    ))
+                    lan_in_cuoi = time.time()
             except Exception as e:
                 logger.error(f"Bản ghi không hợp lệ hoặc lỗi xử lý: {e}")
     except KeyboardInterrupt:

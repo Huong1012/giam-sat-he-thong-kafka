@@ -26,6 +26,8 @@ def configure_logger(name):
     console_handler = logging.StreamHandler()
     console_handler.setLevel(logging_config["level"])
     console_handler.setFormatter(formatter)
+    # Bản ghi gắn chi_file=True chỉ ghi vào tệp nhật ký, không in ra màn hình
+    console_handler.addFilter(lambda ban_ghi: not getattr(ban_ghi, "chi_file", False))
 
     logger.addHandler(file_handler)
     logger.addHandler(console_handler)
