@@ -28,17 +28,18 @@ Mỗi loại có hai mức. Chỉ gửi khi giá trị vượt ngưỡng liên t
 | SWAP_CAO | trên 70% | trên 80% | Phần trăm swap |
 | PIN_YEU | dưới 30% | dưới 20% | Phần trăm pin, chỉ khi không cắm sạc |
 | GOI_ROT | trên 2 gói mỗi giây | trên 5 gói mỗi giây | Tổng gói rớt hai chiều |
-| MAT_DU_LIEU | không có | quá 30 giây không nhận số liệu | Số giây mất liên lạc |
+| MAT_DU_LIEU | không có | quá 60 giây không nhận số liệu | Số giây mất liên lạc |
 
 Ổ đĩa được chọn tự động theo máy, ví dụ ổ C trên Windows hay `/dev/sda2` trên Linux, bỏ qua các ổ ảo `/dev/loop`.
 
-Khoảng nghỉ giữa hai cảnh báo cùng một loại trên cùng một máy là 300 giây. Riêng ổ đĩa, vì đầy chậm nên mức cảnh báo nghỉ 24 giờ và mức nghiêm trọng nghỉ 1 giờ, khi ổ đĩa về dưới ngưỡng thì được báo lại ngay. Các lần gửi được lưu trong `trang_thai_canh_bao.json` nên chạy lại chương trình không báo lặp.
+Khoảng nghỉ giữa hai cảnh báo cùng một loại trên cùng một máy là 900 giây, tức 15 phút, đối với CPU và RAM. Riêng ổ đĩa, vì đầy chậm nên mức cảnh báo nghỉ 24 giờ và mức nghiêm trọng nghỉ 1 giờ, khi ổ đĩa về dưới ngưỡng thì được báo lại ngay. Các lần gửi được lưu trong `trang_thai_canh_bao.json` nên chạy lại chương trình không báo lặp.
 
 ## 3. Kiến trúc
 
 Số liệu đi theo hai nhánh sau khi vào Kafka.
 
-- Nhánh hiển thị: `consumer.py` đọc Kafka và mở các chỉ số ở cổng 8000, Prometheus thu thập mỗi 5 giây, Grafana hiển thị.
+- Nhánh hiển thị: `consumer.py` đọc Kafka và mở các chỉ số ở cổng 8000, `canhbao.py` mở chỉ số cảnh báo đã gửi ở cổng 8001, Prometheus thu thập mỗi 5 giây, Grafana hiển thị và đánh dấu thời điểm gửi cảnh báo trên biểu đồ.
+- Khởi động nhanh trên Windows: chạy `chay_tat_ca.bat` để mở consumer, canhbao, watchdog và producer của máy chủ.
 - Nhánh cảnh báo gồm hai lớp:
   - Lớp lọc thô: ksqlDB lọc số liệu vượt ngưỡng thấp và ghi vào chủ đề `canh-bao` làm ứng viên.
   - Lớp xác nhận: `canhbao.py` đọc ứng viên, nhờ `luat.py` hỏi Prometheus xem giá trị có vượt ngưỡng liên tục đủ thời gian xác nhận không. Nếu có, lấy số liệu quanh sự cố, hỏi Gemini, vẽ ảnh và gửi đi. Tăng đột biến ngắn bị loại và chỉ ghi nhật ký.
@@ -157,7 +158,7 @@ Tệp `config.ini` chứa các tham số chính.
 
 - `NGUONG thoi_gian_giay`: thời gian vượt ngưỡng liên tục trước khi báo, mặc định 30 giây. Đặt 0 để báo ngay như cách cũ.
 - `NGUONG cpu_canh_bao`, `cpu_nghiem_trong` và các khóa tương tự cho `ram`, `dia`, `swap`, `pin`, `rot`: hai mức ngưỡng của từng loại.
-- `KHOANG_NGHI`: khoảng nghỉ riêng theo loại và mức, ví dụ `dia_canh_bao = 86400`. Loại nào không khai báo dùng `CANHBAO khoang_nghi`, mặc định 300 giây.
+- `KHOANG_NGHI`: khoảng nghỉ riêng theo loại và mức, ví dụ `dia_canh_bao = 86400`, `cpu_canh_bao = 900`. Loại nào không khai báo dùng `CANHBAO khoang_nghi`, mặc định 300 giây.
 - `PRODUCER chu_ky`: chu kỳ gửi số liệu, mặc định 2 giây.
 - `PROMETHEUS cua_so_giay`, `sau_canh_bao_giay`, `doi_toi_giay`: khoảng thời gian lấy số liệu quanh sự cố và thời gian chờ để Prometheus có đủ số liệu.
 - `AI cac_mo_hinh`: danh sách mô hình Gemini, thử lần lượt khi gặp lỗi.
@@ -185,7 +186,7 @@ python stressram.py
 
 Thử cảnh báo giả: tạo tải CPU dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng" và không có tin nhắn. Tạo tải trên 40 giây thì có tin nhắn.
 
-Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 30 giây.
+Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 60 giây.
 
 Muốn thử lại một cảnh báo đã gửi trong thời gian nghỉ, tắt `canhbao.py`, xóa `trang_thai_canh_bao.json` rồi chạy lại.
 

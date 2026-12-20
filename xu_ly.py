@@ -3,6 +3,8 @@ import csv
 import time
 from datetime import datetime
 
+from prometheus_client import Gauge  # type: ignore
+
 from ai_tom_tat import tom_tat
 from common.config import DOI_TOI, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
 from common.logger import configure_logger
@@ -11,6 +13,10 @@ from thu_thap import lay_du_lieu
 from ve_anh import ve
 
 logger = configure_logger("xu_ly")
+
+# Chỉ số cho Grafana: đánh dấu thời điểm gửi cảnh báo trên biểu đồ và hiển thị độ trễ gần nhất
+LAN_CUOI_GUI = Gauge("canh_bao_lan_cuoi_timestamp_seconds", "Thời điểm gửi cảnh báo gần nhất", ["host", "loai", "muc"])
+DO_TRE_GAN_NHAT = Gauge("canh_bao_do_tre_giay", "Giây từ mẫu xác nhận đến lúc gửi cảnh báo gần nhất", ["host", "loai", "muc"])
 
 TEN_LOAI = {
     "RAM_CAO": "RAM cao",
@@ -150,6 +156,8 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
 
     tong_tu_mau = time.time() - t_canh_bao
     if not chay_thu:
+        LAN_CUOI_GUI.labels(host, loai, muc).set(time.time())
+        DO_TRE_GAN_NHAT.labels(host, loai, muc).set(round(tong_tu_mau, 1))
         try:
             ghi_do_tre([
                 thoi_gian, host, loai, muc, f"{max(cho, 0):.1f}", f"{t_so_lieu:.1f}", f"{t_ai:.1f}", f"{t_ve:.1f}",

@@ -23,6 +23,10 @@ CHU_KY = config.getfloat("PRODUCER", "chu_ky")
 PRODUCER_KAFKA_CONF = {
     "bootstrap.servers": BOOTSTRAP_SERVERS,
     "client.id": TEN_MAY,
+    # Giữ kết nối sống và phát hiện kết nối chết sớm, tránh gián đoạn gửi số liệu từ máy ảo qua NAT
+    "socket.keepalive.enable": True,
+    "request.timeout.ms": 10000,
+    "reconnect.backoff.max.ms": 2000,
 }
 CONSUMER_KAFKA_CONF = {
     "bootstrap.servers": BOOTSTRAP_SERVERS,
@@ -37,6 +41,7 @@ CANHBAO_KAFKA_CONF = {
     "auto.offset.reset": "latest",
 }
 KHOANG_NGHI = config.getint("CANHBAO", "khoang_nghi")
+CONG_METRICS_CANHBAO = config.getint("CANHBAO", "cong_metrics", fallback=8001)
 # Khoảng nghỉ riêng theo (loại, mức), loại nào không khai báo thì dùng KHOANG_NGHI
 KHOANG_NGHI_RIENG = {}
 if config.has_section("KHOANG_NGHI"):

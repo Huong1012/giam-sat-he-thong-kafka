@@ -33,7 +33,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 2,
@@ -75,7 +78,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -142,7 +145,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -213,7 +216,7 @@
               },
               {
                 "color": "red",
-                "value": 90
+                "value": 80
               }
             ]
           },
@@ -337,7 +340,7 @@
     {
       "id": 7,
       "type": "stat",
-      "title": "Pin",
+      "title": "Pin (máy thật)",
       "datasource": {
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
@@ -354,7 +357,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_battery_percent{host=~\"$host\"}",
+          "expr": "system_battery_percent{host=~\"$host\",host!~\"vm-.*\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -394,7 +397,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 9,
@@ -442,7 +448,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -451,7 +457,53 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -509,7 +561,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -518,7 +570,53 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -563,7 +661,53 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -596,7 +740,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_cpu_core_percent{host=~\"$host\"}",
-          "legendFormat": "Luồng {{core}}",
+          "legendFormat": "{{host}} - Luồng {{core}}",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -616,7 +760,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -640,7 +784,8 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "namePlacement": "top"
       }
     },
     {
@@ -654,7 +799,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 14,
@@ -677,7 +825,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_disk_percent{host=~\"$host\",disk!~\"/dev/loop.*\"}",
-          "legendFormat": "{{disk}}",
+          "legendFormat": "{{host}} - {{disk}}",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -697,7 +845,7 @@
               },
               {
                 "color": "yellow",
-                "value": 70
+                "value": 80
               },
               {
                 "color": "red",
@@ -721,7 +869,8 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "namePlacement": "top"
       }
     },
     {
@@ -745,7 +894,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_disk_read_kbps{host=~\"$host\"}",
-          "legendFormat": "Đọc",
+          "legendFormat": "{{host}} - Đọc",
           "refId": "A"
         },
         {
@@ -754,7 +903,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_disk_write_kbps{host=~\"$host\"}",
-          "legendFormat": "Ghi",
+          "legendFormat": "{{host}} - Ghi",
           "refId": "B"
         }
       ],
@@ -766,7 +915,71 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(Ghi|Nhận|vào).*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -789,7 +1002,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 17,
@@ -812,7 +1028,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_network_sent_kbps{host=~\"$host\"}",
-          "legendFormat": "Gửi",
+          "legendFormat": "{{host}} - Gửi",
           "refId": "A"
         },
         {
@@ -821,7 +1037,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "system_network_recv_kbps{host=~\"$host\"}",
-          "legendFormat": "Nhận",
+          "legendFormat": "{{host}} - Nhận",
           "refId": "B"
         }
       ],
@@ -833,7 +1049,71 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(Ghi|Nhận|vào).*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -866,7 +1146,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "label_replace(label_replace(system_network_errors_per_second{host=~\"$host\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
-          "legendFormat": "Lỗi {{huong}}",
+          "legendFormat": "{{host}} - Lỗi {{huong}}",
           "refId": "A"
         }
       ],
@@ -878,7 +1158,71 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(Ghi|Nhận|vào).*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -911,7 +1255,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "expr": "label_replace(label_replace(system_network_drops_per_second{host=~\"$host\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
-          "legendFormat": "Rớt {{huong}}",
+          "legendFormat": "{{host}} - Rớt {{huong}}",
           "refId": "A"
         }
       ],
@@ -923,7 +1267,71 @@
             "fillOpacity": 10
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(Ghi|Nhận|vào).*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -946,7 +1354,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 21,
@@ -968,8 +1379,8 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_top_process_cpu_percent{host=~\"$host\"}",
-          "legendFormat": "{{ten}}",
+          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_cpu_percent{host=~\"$host\"}))",
+          "legendFormat": "{{host}} - {{ten}}",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -980,7 +1391,8 @@
           "unit": "percent",
           "min": 0,
           "color": {
-            "mode": "continuous-GrYlRd"
+            "mode": "fixed",
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -995,7 +1407,8 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "namePlacement": "top"
       }
     },
     {
@@ -1018,8 +1431,8 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_top_process_memory_mb{host=~\"$host\"}",
-          "legendFormat": "{{ten}}",
+          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_memory_mb{host=~\"$host\"}))",
+          "legendFormat": "{{host}} - {{ten}}",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -1030,7 +1443,8 @@
           "unit": "decmbytes",
           "min": 0,
           "color": {
-            "mode": "continuous-GrYlRd"
+            "mode": "fixed",
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -1045,7 +1459,8 @@
           ],
           "fields": "",
           "values": false
-        }
+        },
+        "namePlacement": "top"
       }
     },
     {
@@ -1059,7 +1474,10 @@
         "w": 24,
         "h": 1
       },
-      "panels": []
+      "panels": [],
+      "fieldConfig": {
+        "defaults": {}
+      }
     },
     {
       "id": 24,
@@ -1091,11 +1509,77 @@
           "unit": "s",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 10
+            "fillOpacity": 10,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           },
-          "min": 0
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1137,11 +1621,76 @@
           "unit": "s",
           "custom": {
             "lineWidth": 2,
-            "fillOpacity": 10
+            "fillOpacity": 10,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
           },
-          "min": 0
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*LAPTOPcuaHuong.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-web.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*vm-db.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -1234,6 +1783,88 @@
       "options": {
         "showHeader": true
       }
+    },
+    {
+      "id": 27,
+      "type": "row",
+      "title": "Cảnh báo đã gửi",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 28,
+      "type": "bargauge",
+      "title": "Độ trễ cảnh báo gần nhất, từ mẫu xác nhận đến lúc gửi",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "canh_bao_do_tre_giay{host=~\"$host\"}",
+          "legendFormat": "{{host}} - {{loai}} ({{muc}})",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 45
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
     }
   ],
   "templating": {
@@ -1247,14 +1878,42 @@
           "uid": "${DS_PROMETHEUS}"
         },
         "query": {
-          "query": "label_values(system_cpu_percent, host)",
+          "query": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
           "refId": "host"
         },
-        "definition": "label_values(system_cpu_percent, host)",
+        "definition": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
         "refresh": 2,
-        "multi": false,
+        "multi": true,
         "includeAll": false,
-        "sort": 1
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "Tất cả"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "regex": "/host=\"(?<text>[^\"]+)\",\\s*re=\"(?<value>[^\"]+)\"/",
+        "allValue": ".*"
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Cảnh báo đã gửi",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": true,
+        "iconColor": "red",
+        "expr": "changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"} offset 30s)",
+        "step": "15s",
+        "titleFormat": "Cảnh báo {{loai}}",
+        "textFormat": "{{host}}, mức {{muc}}"
       }
     ]
   }

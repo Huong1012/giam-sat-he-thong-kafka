@@ -3,8 +3,9 @@ import time
 from datetime import datetime
 
 from confluent_kafka import Consumer  # type: ignore
+from prometheus_client import start_http_server  # type: ignore
 
-from common.config import CANHBAO_KAFKA_CONF, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO
+from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO
 from common.logger import configure_logger
 from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
 from xu_ly import xu_ly_canh_bao
@@ -59,6 +60,7 @@ def con_nghi(host, loai, muc, bay_gio):
 
 
 def main():
+    start_http_server(CONG_METRICS_CANHBAO)
     doc_trang_thai()
     consumer = Consumer(CANHBAO_KAFKA_CONF)
     consumer.subscribe([TOPIC_CANH_BAO])
