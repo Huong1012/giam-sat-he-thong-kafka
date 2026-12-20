@@ -148,9 +148,9 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     t_cb = du_lieu["t_canh_bao"]
     khoang = (du_lieu["bat_dau"], du_lieu["ket_thuc"])
 
-    fig = plt.figure(figsize=(9.2, 15.8), dpi=140, facecolor=NEN)
+    fig = plt.figure(figsize=(9.2, 15.1), dpi=140, facecolor=NEN)
     luoi = fig.add_gridspec(
-        7, 6, height_ratios=[0.7, 2.0, 2.0, 2.0, 1.7, 2.0, 3.1], hspace=1.0, wspace=1.4,
+        7, 6, height_ratios=[0.75, 2.0, 2.0, 2.0, 1.7, 2.0, 2.5], hspace=1.0, wspace=1.4,
         left=0.12, right=0.97, top=0.97, bottom=0.03,
     )
 
@@ -167,7 +167,7 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     else:
         gia_tri_hien_thi = gia_tri
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri_hien_thi}{canh_bao.get('don_vi', '%')}"
-    ten_may = canh_bao['host'] if str(canh_bao['host']).lower().startswith('máy') else f"Máy {canh_bao['host']}"
+    ten_may = canh_bao['host']
     ax.text(0, 0.18,
             f"{ten_may}   |   Giá trị {gia_tri_hien_thi}   |   Lúc {canh_bao['thoi_gian']}",
             color=CHU, fontsize=10.5, va="center")
@@ -227,13 +227,13 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     ax.set_yticks([])
     for canh in ax.spines.values():
         canh.set_color(LUOI)
-    ax.text(0.015, 0.93, f"Nhận định của AI ({nguon_nhan_dinh})", color=XANH_LA, fontsize=12,
+    ax.text(0.015, 0.94, f"Nhận định của AI ({nguon_nhan_dinh})", color=XANH_LA, fontsize=12,
             fontweight="bold", va="top", transform=ax.transAxes)
     dong = []
     for doan in nhan_dinh.splitlines():
         if doan.strip():
             dong += textwrap.wrap(doan.strip(), width=92, subsequent_indent="    ") or [""]
-    ax.text(0.015, 0.80, "\n".join(dong[:12]), color=CHU, fontsize=10.5, va="top",
+    ax.text(0.015, 0.76, "\n".join(dong[:12]), color=CHU, fontsize=10.5, va="top",
             linespacing=1.55, transform=ax.transAxes)
     ax.text(0.985, 0.04, f"Tạo lúc {datetime.now():%Y-%m-%d %H:%M:%S}", color=CHU_MO, fontsize=8,
             ha="right", transform=ax.transAxes)
