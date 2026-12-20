@@ -160,7 +160,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
         nguon = "AI chưa phản hồi, dùng nhận định tự động"
 
     t0 = time.time()
-    anh = ve(canh_bao, du_lieu, nhan_dinh, nguon)
+    anh = ve(canh_bao, du_lieu)
     t_ve = time.time() - t0
 
     THU_MUC_ANH.mkdir(parents=True, exist_ok=True)

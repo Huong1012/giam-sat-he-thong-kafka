@@ -1,6 +1,5 @@
 """Dựng ảnh báo cáo sự cố: biểu đồ số liệu, tiến trình tốn tài nguyên và nhận định của AI."""
 import io
-import textwrap
 from datetime import datetime, timedelta
 
 import matplotlib  # type: ignore
@@ -143,24 +142,22 @@ def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
     ax.grid(axis="y", visible=False)
 
 
-def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
+def ve(canh_bao, du_lieu):
     """Trả về nội dung ảnh PNG dạng bytes."""
     t_cb = du_lieu["t_canh_bao"]
     khoang = (du_lieu["bat_dau"], du_lieu["ket_thuc"])
 
-    fig = plt.figure(figsize=(9.2, 15.6), dpi=140, facecolor=NEN)
+    fig = plt.figure(figsize=(9.2, 12.4), dpi=140, facecolor=NEN)
     luoi = fig.add_gridspec(
-        7, 6, height_ratios=[0.75, 2.0, 2.0, 2.0, 1.7, 2.0, 3.0], hspace=1.0, wspace=1.4,
-        left=0.12, right=0.97, top=0.97, bottom=0.03,
+        5, 6, height_ratios=[2.0, 2.0, 2.0, 1.7, 2.0], hspace=1.0, wspace=1.4,
+        left=0.14, right=0.97, top=0.885, bottom=0.03,
     )
 
     # Dải tiêu đề
-    ax = fig.add_subplot(luoi[0, :])
-    ax.axis("off")
     tieu_de = f"{canh_bao.get('ten_muc', 'CẢNH BÁO')}: {canh_bao['ten_loai']}"
     if canh_bao.get("chay_thu"):
         tieu_de += "  (CHẠY THỬ)"
-    ax.text(0, 0.78, tieu_de, color=VANG if canh_bao.get("chay_thu") else (CAM if canh_bao.get("muc") == "canh_bao" else DO), fontsize=20, fontweight="bold", va="center")
+    fig.text(0.14, 0.955, tieu_de, color=VANG if canh_bao.get("chay_thu") else (CAM if canh_bao.get("muc") == "canh_bao" else DO), fontsize=20, fontweight="bold", va="center")
     gia_tri = canh_bao["gia_tri"]
     if isinstance(gia_tri, (int, float)):
         gia_tri_hien_thi = str(int(gia_tri)) if float(gia_tri).is_integer() else so(gia_tri)
@@ -168,13 +165,13 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
         gia_tri_hien_thi = gia_tri
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri_hien_thi}{canh_bao.get('don_vi', '%')}"
     ten_may = canh_bao['host']
-    ax.text(0, 0.18,
+    fig.text(0.14, 0.925,
             f"{ten_may}   |   Giá trị {gia_tri_hien_thi}   |   Lúc {canh_bao['thoi_gian']}",
             color=CHU, fontsize=10.5, va="center")
 
     c = du_lieu["chuoi"]
     # Hàng 1: CPU và RAM, mỗi chỉ số một biểu đồ riêng
-    _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "CPU (%)", [(c.get("cpu"), "CPU", XANH_DUONG)],
+    _ve_chuoi(fig.add_subplot(luoi[0, 0:3]), "CPU (%)", [(c.get("cpu"), "CPU", XANH_DUONG)],
               t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100)
     tieu_de_ram = "RAM (%)"
     if c.get("ram_dung_gb") and c.get("ram_trong_gb"):
@@ -185,12 +182,12 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     # RAM thường ở mức cao nên thu hẹp trục dưới để thấy rõ đoạn lên xuống quanh ngưỡng
     gia_tri_ram = [v for _, v in (c.get("ram") or [])]
     day_ram = max(0, int((min(gia_tri_ram + [NGUONG_VE]) - 20) // 10 * 10)) if gia_tri_ram else 0
-    _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), tieu_de_ram, [(c.get("ram"), "RAM", VANG)],
+    _ve_chuoi(fig.add_subplot(luoi[0, 3:6]), tieu_de_ram, [(c.get("ram"), "RAM", VANG)],
               t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day_ram)
     # Hàng 2: đĩa và mạng
-    _ve_chuoi(fig.add_subplot(luoi[2, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
+    _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
               [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
-    _ve_chuoi(fig.add_subplot(luoi[2, 3:6]), "Tốc độ mạng (KB/s)",
+    _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Tốc độ mạng (KB/s)",
               [(c.get("gui"), "Gửi", XANH_LA), (c.get("nhan"), "Nhận", XANH_DUONG)], t_cb, khoang)
     # Hàng 3: mỗi ổ đĩa một biểu đồ riêng, tính bằng GB
     gb = du_lieu["disk_gb"]
@@ -199,49 +196,31 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     if cac_o:
         rong = 6 // len(cac_o)
         for k, o in enumerate(cac_o):
-            _ve_o_dia(fig.add_subplot(luoi[3, k * rong:(k + 1) * rong]), o,
+            _ve_o_dia(fig.add_subplot(luoi[2, k * rong:(k + 1) * rong]), o,
                       gb["da_dung"][o], gb["con_trong"][o], t_cb, khoang)
     else:
-        ax = fig.add_subplot(luoi[3, :])
+        ax = fig.add_subplot(luoi[2, :])
         _dinh_dang_truc(ax, "Ổ đĩa (GB)")
         _khong_co_du_lieu(ax)
     # Hàng 4: gói rớt, swap và pin (pin chỉ có trên máy xách tay)
     co_pin = bool(c.get("pin"))
     cot = [(0, 2), (2, 4), (4, 6)] if co_pin else [(0, 3), (3, 6)]
     if canh_bao.get("loai") == "GOI_ROT":
-        _ve_chuoi(fig.add_subplot(luoi[4, cot[0][0]:cot[0][1]]), "Gói rớt/giây (mô phỏng)" if canh_bao.get("mo_phong") else "Gói rớt mỗi giây (tổng vào và ra)",
+        _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt/giây (mô phỏng)" if canh_bao.get("mo_phong") else "Gói rớt mỗi giây (tổng vào và ra)",
                   [(c.get("rot_tong"), "Tổng", DO)], t_cb, khoang, nguong=NGUONG_ROT, hep=co_pin,
                   don_vi_nguong=" gói")
     else:
-        _ve_chuoi(fig.add_subplot(luoi[4, cot[0][0]:cot[0][1]]), "Gói rớt mỗi giây",
+        _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt mỗi giây",
                   [(c.get("rot_vao"), "Rớt vào", XANH_DUONG), (c.get("rot_ra"), "Rớt ra", VANG)],
                   t_cb, khoang, hep=co_pin)
-    _ve_chuoi(fig.add_subplot(luoi[4, cot[1][0]:cot[1][1]]), "Swap (%)", [(c.get("swap"), "Swap", XANH_LA)],
+    _ve_chuoi(fig.add_subplot(luoi[3, cot[1][0]:cot[1][1]]), "Swap (%)", [(c.get("swap"), "Swap", XANH_LA)],
               t_cb, khoang, nguong=NGUONG_SWAP, gioi_han_tren=100, hep=co_pin)
     if co_pin:
-        _ve_chuoi(fig.add_subplot(luoi[4, cot[2][0]:cot[2][1]]), "Pin (%)", [(c.get("pin"), "Pin", VANG)],
+        _ve_chuoi(fig.add_subplot(luoi[3, cot[2][0]:cot[2][1]]), "Pin (%)", [(c.get("pin"), "Pin", VANG)],
                   t_cb, khoang, nguong=NGUONG_PIN, gioi_han_tren=100, duoi=True, hep=True)
     # Hàng 5: tiến trình tốn tài nguyên, lấy đúng thời điểm cảnh báo
-    _ve_thanh(fig.add_subplot(luoi[5, 0:3]), "Top CPU (%)", du_lieu["top_cpu"], "%")
-    _ve_thanh(fig.add_subplot(luoi[5, 3:6]), "Top RAM (MB)", du_lieu["top_ram"], " MB")
-
-    # Khung nhận định
-    ax = fig.add_subplot(luoi[6, :])
-    ax.set_facecolor(O_NEN)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for canh in ax.spines.values():
-        canh.set_color(LUOI)
-    ax.text(0.015, 0.94, f"Nhận định của AI ({nguon_nhan_dinh})", color=XANH_LA, fontsize=12,
-            fontweight="bold", va="top", transform=ax.transAxes)
-    dong = []
-    for doan in nhan_dinh.splitlines():
-        if doan.strip():
-            dong += textwrap.wrap(doan.strip(), width=92, subsequent_indent="    ") or [""]
-    ax.text(0.015, 0.78, "\n".join(dong[:12]), color=CHU, fontsize=10.5, va="top",
-            linespacing=1.55, transform=ax.transAxes)
-    ax.text(0.985, 0.04, f"Tạo lúc {datetime.now():%Y-%m-%d %H:%M:%S}", color=CHU_MO, fontsize=8,
-            ha="right", transform=ax.transAxes)
+    _ve_thanh(fig.add_subplot(luoi[4, 0:3]), "Top CPU (%)", du_lieu["top_cpu"], "%")
+    _ve_thanh(fig.add_subplot(luoi[4, 3:6]), "Top RAM (MB)", du_lieu["top_ram"], " MB")
 
     bo_nho = io.BytesIO()
     fig.savefig(bo_nho, format="png", facecolor=NEN)
