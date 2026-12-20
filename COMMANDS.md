@@ -100,22 +100,54 @@ Nếu chưa kích hoạt môi trường ảo, thay `python` bằng `.\myenv\Scri
 
 Trên Windows có thể mở cả bốn chương trình cùng lúc bằng `chay_tat_ca.bat`. `canhbao.py` mở thêm chỉ số cổng 8001 cho Prometheus.
 
+Thứ tự mở lại dự án sau khi tắt máy:
+
+- Bật Docker Desktop, rồi chạy `docker compose up -d` trong `D:\DATN`.
+- Chạy `chay_tat_ca.bat`, hoặc chạy từng tệp ở trên. Không chạy cả hai cách cùng lúc vì cảnh báo sẽ gửi trùng.
+- Bật Máy 1 và Máy 2 trong VirtualBox, producer trong máy ảo tự chạy.
+- Mở Grafana tại `http://localhost:3000` và kiểm tra đủ ba máy.
+
+Khi dừng dự án, đóng các cửa sổ chương trình, chạy `docker compose down` rồi tắt máy ảo. Không dùng `docker compose down -v` vì lệnh này xóa dữ liệu.
+
 ---
 
-## 5. Máy ảo vm-web
+## 5. Máy ảo Máy 1 và Máy 2
 
-Vào máy ảo từ máy thật, cổng 2222 được chuyển tiếp tới cổng SSH của máy ảo:
+Hai máy ảo Ubuntu mô phỏng thêm máy cần giám sát. Máy 1 có tên hệ điều hành là `vm-web`, Máy 2 là `vm-db`. Tên máy hiển thị trên Grafana và trong cảnh báo được đổi trong `config.ini` ở máy chủ giám sát.
+
+Vào máy ảo bằng SSH từ máy thật:
 
 ```powershell
 ssh -p 2222 giamsat@127.0.0.1
+ssh giamsat@192.168.56.102
 ```
 
-Chạy producer trên máy ảo:
+- Dòng đầu vào Máy 1, qua cổng 2222 chuyển tiếp tới cổng SSH của máy ảo.
+- Dòng sau vào Máy 2, qua địa chỉ Host-only. Địa chỉ này có thể đổi khi máy ảo khởi động lại, xem địa chỉ mới bằng `ip -4 -br addr`.
+
+Producer trên cả hai máy chạy như một dịch vụ systemd tên `giamsat-producer`. Dịch vụ chạy nền, tự chạy khi bật máy ảo và tự chạy lại sau 5 giây nếu bị lỗi. Không cần gõ lệnh gì mỗi lần bật máy ảo.
+
+Kiểm tra và điều khiển dịch vụ trong máy ảo:
+
+```bash
+systemctl is-active giamsat-producer
+sudo systemctl restart giamsat-producer
+sudo systemctl stop giamsat-producer
+journalctl -u giamsat-producer -n 20 --no-pager
+```
+
+Chạy producer bằng tay để thử, nhớ dừng dịch vụ trước để không gửi trùng:
 
 ```bash
 cd ~/giamsat
 source venv/bin/activate
 python producer.py
+```
+
+Tắt máy ảo cho sạch bằng lệnh sau, hoặc chọn Machine rồi Shut Down trong VirtualBox:
+
+```bash
+sudo poweroff
 ```
 
 Đặt múi giờ cho máy ảo, chạy một lần:
@@ -124,7 +156,7 @@ python producer.py
 sudo timedatectl set-timezone Asia/Ho_Chi_Minh
 ```
 
-Chép tệp từ máy thật sang máy ảo, ví dụ khi sửa `sysinfo.py`:
+Chép tệp từ máy thật sang máy ảo, ví dụ khi sửa `sysinfo.py`, rồi chạy lại dịch vụ:
 
 ```powershell
 scp -P 2222 sysinfo.py giamsat@127.0.0.1:~/giamsat/

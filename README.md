@@ -213,7 +213,9 @@ Trên máy ảo, cài `python3-venv`, tạo môi trường ảo và cài `psutil
 bootstrap_servers = 192.168.56.1:9094
 ```
 
-Đặt múi giờ `Asia/Ho_Chi_Minh` cho máy ảo, rồi chạy `python producer.py`. Tên máy trên Grafana và trong cảnh báo lấy từ tên máy của hệ điều hành.
+Đặt múi giờ `Asia/Ho_Chi_Minh` cho máy ảo, rồi chạy `python producer.py` để thử. Tên máy trên Grafana và trong cảnh báo lấy từ tên máy của hệ điều hành.
+
+Để producer chạy nền và tự chạy khi bật máy ảo, cài thành dịch vụ systemd `giamsat-producer` với `User=giamsat`, `WorkingDirectory=/home/giamsat/giamsat`, `ExecStart=/home/giamsat/giamsat/venv/bin/python producer.py` và `Restart=always`. Sau đó bật dịch vụ bằng `sudo systemctl enable --now giamsat-producer`. Cả Máy 1 và Máy 2 trong thử nghiệm đều chạy theo cách này.
 
 Tạo tải CPU trên máy ảo để thử:
 
