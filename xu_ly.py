@@ -6,7 +6,7 @@ from datetime import datetime
 from prometheus_client import Gauge  # type: ignore
 
 from ai_tom_tat import tom_tat
-from common.config import DOI_TOI, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
+from common.config import DOI_TOI, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
 from common.logger import configure_logger
 from gui_tin import gui_discord, gui_telegram
 from thu_thap import lay_du_lieu
@@ -46,6 +46,19 @@ def ghi_do_tre(hang):
                 "giay_tu_luc_bat_dau_vuot_den_gui",
             ])
         w.writerow(hang)
+
+
+def dong_nguong(loai, muc):
+    """Dòng nêu ngưỡng đã bị vượt và thời gian vượt liên tục. Loại không có ngưỡng thì trả chuỗi rỗng."""
+    khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
+    if khoa not in NGUONG_CANH_BAO:
+        return ""
+    canh_bao, nghiem_trong = NGUONG_CANH_BAO[khoa]
+    nguong = nghiem_trong if muc == "nghiem_trong" else canh_bao
+    don_vi = DON_VI.get(khoa, "%")
+    so = f"{nguong:g}".replace(".", ",")
+    huong = "dưới" if khoa == "PIN_YEU" else "trên"
+    return f"Ngưỡng: {huong} {so}{don_vi}, kéo dài liên tục {THOI_GIAN_XAC_NHAN} giây"
 
 
 def nhan_dinh_du_phong(canh_bao, du_lieu):
@@ -145,10 +158,19 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
     duong_dan.write_bytes(anh)
 
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri}".replace(".", ",") + canh_bao["don_vi"]
-    chu_thich = (
-        f"{'[CHẠY THỬ] ' if chay_thu else ''}{canh_bao['ten_muc']}: {canh_bao['ten_loai']}\n"
-        f"Máy: {host}\nGiá trị: {gia_tri_hien_thi}\nThời điểm: {thoi_gian}"
-    )
+    bieu_tuong = "🔴" if muc == "nghiem_trong" else "🟠"
+    dong_tin = [
+        f"{'[CHẠY THỬ] ' if chay_thu else ''}{bieu_tuong} {canh_bao['ten_muc']}: {canh_bao['ten_loai']}",
+        f"Máy: {host}",
+        f"Giá trị: {gia_tri_hien_thi}",
+    ]
+    nguong_dong = dong_nguong(loai, muc)
+    if nguong_dong:
+        dong_tin.append(nguong_dong)
+    dong_tin.append(f"Thời điểm: {thoi_gian}")
+    if nguon == "Gemini":
+        dong_tin += ["", nhan_dinh.strip()]
+    chu_thich = "\n".join(dong_tin)
     t0 = time.time()
     ok_tele = gui_telegram(anh, chu_thich)
     ok_disc = gui_discord(anh, chu_thich)
