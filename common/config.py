@@ -14,6 +14,14 @@ config.read(THU_MUC_DU_AN / "config.ini", encoding="utf-8")
 
 TEN_MAY = socket.gethostname()
 
+# Tên hiển thị của từng máy, khóa là tên máy của hệ điều hành viết thường
+TEN_HIEN_THI = dict(config.items("TEN_HIEN_THI")) if config.has_section("TEN_HIEN_THI") else {}
+
+
+def ten_hien_thi(ten_may):
+    """Đổi tên máy của hệ điều hành sang tên hiển thị, máy nào không khai báo thì giữ nguyên."""
+    return TEN_HIEN_THI.get(ten_may.lower(), ten_may)
+
 BOOTSTRAP_SERVERS = config.get("KAFKA", "bootstrap_servers")
 TOPIC_SO_LIEU = config.get("KAFKA", "topic_so_lieu")
 TOPIC_CANH_BAO = config.get("KAFKA", "topic_canh_bao")

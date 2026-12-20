@@ -5,7 +5,7 @@ from datetime import datetime
 from confluent_kafka import Consumer  # type: ignore
 from prometheus_client import Gauge, start_http_server  # type: ignore
 
-from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU
+from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU, ten_hien_thi
 from common.logger import configure_logger
 
 logger = configure_logger("consumer")
@@ -100,7 +100,7 @@ def cap_nhat_mo_rong(host, b):
 
 
 def cap_nhat_chi_so(ban_ghi):
-    host = ban_ghi["host"]
+    host = ten_hien_thi(ban_ghi["host"])
     cpu.labels(host).set(ban_ghi["cpu"])
     for i, gia_tri in enumerate(ban_ghi["cpu_tung_luong"]):
         cpu_core.labels(host, f"{i + 1:02d}").set(gia_tri)

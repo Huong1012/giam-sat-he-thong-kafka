@@ -169,6 +169,7 @@ Tệp `config.ini` chứa các tham số chính.
 - `PROMETHEUS cua_so_giay`, `sau_canh_bao_giay`, `doi_toi_giay`: khoảng thời gian lấy số liệu quanh sự cố và thời gian chờ để Prometheus có đủ số liệu.
 - `AI cac_mo_hinh`: danh sách mô hình Gemini, thử lần lượt khi gặp lỗi.
 - `WATCHDOG chu_ky_giay`, `mat_du_lieu_giay`: chu kỳ kiểm tra và ngưỡng báo mất dữ liệu.
+- `TEN_HIEN_THI`: đổi tên máy của hệ điều hành sang tên hiển thị trên Grafana và trong cảnh báo, theo dạng `vm-web = Máy 1`. Máy không khai báo giữ nguyên tên. Việc đổi tên làm ở máy chủ giám sát nên không phải sửa gì trên các máy gửi số liệu. Sau khi đổi, chạy lại `consumer.py`, `canhbao.py` và `watchdog.py`.
 
 Sau khi đổi ngưỡng trong `[NGUONG]`, chạy lại `canhbao.py`. Ngưỡng thô của ksqlDB nằm trong `ksql_luat.sql` và chỉ cần sửa khi muốn đặt mức cảnh báo thấp hơn các giá trị đó.
 

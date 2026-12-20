@@ -5,7 +5,7 @@ from datetime import datetime
 from confluent_kafka import Consumer  # type: ignore
 from prometheus_client import start_http_server  # type: ignore
 
-from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO
+from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO, ten_hien_thi
 from common.logger import configure_logger
 from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
 from xu_ly import xu_ly_canh_bao
@@ -85,7 +85,7 @@ def main():
 
             try:
                 canh_bao = json.loads(du_lieu.decode("utf-8"))
-                host = canh_bao["HOST"]
+                host = ten_hien_thi(canh_bao["HOST"])
                 loai = canh_bao["LOAI"]
                 gia_tri = canh_bao.get("GIA_TRI", "N/A")
                 thoi_gian = canh_bao.get("THOI_GIAN", "N/A")
