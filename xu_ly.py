@@ -1,12 +1,13 @@
 """Xử lý một cảnh báo: lấy số liệu, nhờ AI nhận định, vẽ ảnh, gửi đi."""
 import csv
 import time
+import re
 from datetime import datetime
 
 from prometheus_client import Gauge  # type: ignore
 
 from ai_tom_tat import tom_tat
-from common.config import DOI_TOI, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
+from common.config import DOI_TOI, MAT_DU_LIEU_GIAY, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
 from common.logger import configure_logger
 from gui_tin import gui_discord, gui_telegram
 from thu_thap import lay_du_lieu
@@ -51,6 +52,8 @@ def ghi_do_tre(hang):
 def dong_nguong(loai, muc):
     """Dòng nêu ngưỡng đã bị vượt và thời gian vượt liên tục. Loại không có ngưỡng thì trả chuỗi rỗng."""
     khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
+    if khoa == "MAT_DU_LIEU":
+        return f"Ngưỡng: quá {MAT_DU_LIEU_GIAY} giây không nhận được số liệu"
     if khoa not in NGUONG_CANH_BAO:
         return ""
     canh_bao, nghiem_trong = NGUONG_CANH_BAO[khoa]
@@ -144,6 +147,9 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
     t0 = time.time()
     nhan_dinh = tom_tat(canh_bao, du_lieu)
     t_ai = time.time() - t0
+    if nhan_dinh:
+        # Gemini hay viết số thập phân bằng dấu chấm, đổi sang dấu phẩy cho đồng nhất với phần còn lại
+        nhan_dinh = re.sub(r"(\d)\.(\d)", r"\1,\2", nhan_dinh)
     nguon = "Gemini"
     if not nhan_dinh:
         nhan_dinh = nhan_dinh_du_phong(canh_bao, du_lieu)
@@ -157,6 +163,8 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
     duong_dan = THU_MUC_ANH / f"{datetime.now():%Y%m%d_%H%M%S}_{loai}.png"
     duong_dan.write_bytes(anh)
 
+    if isinstance(gia_tri, float) and gia_tri.is_integer():
+        gia_tri = int(gia_tri)
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri}".replace(".", ",") + canh_bao["don_vi"]
     bieu_tuong = "🔴" if muc == "nghiem_trong" else "🟠"
     dong_tin = [

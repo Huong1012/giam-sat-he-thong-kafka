@@ -9,6 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.dates as mdates  # type: ignore  # noqa: E402
 import matplotlib.pyplot as plt  # type: ignore  # noqa: E402
 from matplotlib import font_manager  # type: ignore  # noqa: E402
+from matplotlib.ticker import FuncFormatter  # type: ignore  # noqa: E402
 
 from common.config import BUOC_GIAY, NGUONG_PIN, NGUONG_ROT, NGUONG_SWAP, NGUONG_VE  # noqa: E402
 
@@ -34,10 +35,16 @@ def so(v, nd=1):
     return f"{v:.{nd}f}".replace(".", ",")
 
 
+def _nhan_so(v, _vi_tri=None):
+    """Nhãn trục số theo kiểu Việt Nam: dấu phẩy thập phân, bỏ số 0 thừa."""
+    return f"{v:g}".replace(".", ",")
+
+
 def _dinh_dang_truc(ax, tieu_de):
     ax.set_facecolor(O_NEN)
     ax.set_title(tieu_de, color=CHU, fontsize=11, loc="left", pad=8)
     ax.tick_params(colors=CHU_MO, labelsize=8)
+    ax.yaxis.set_major_formatter(FuncFormatter(_nhan_so))
     for canh in ax.spines.values():
         canh.set_color(LUOI)
     ax.grid(color=LUOI, linewidth=0.6, alpha=0.7)
@@ -128,6 +135,7 @@ def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
     ax.set_yticks(vi_tri)
     ax.set_yticklabels(ten)
     ax.set_xlim(0, toi_da if toi_da else (max(gia_tri) * 1.3 or 1))
+    ax.xaxis.set_major_formatter(FuncFormatter(_nhan_so))
     for i, v in enumerate(gia_tri):
         ax.text(v, i, f" {so(v, 0 if don_vi == ' MB' else 1)}{don_vi}", va="center", color=CHU, fontsize=8)
     if nguong:
@@ -154,10 +162,14 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
         tieu_de += "  (CHẠY THỬ)"
     ax.text(0, 0.78, tieu_de, color=VANG if canh_bao.get("chay_thu") else (CAM if canh_bao.get("muc") == "canh_bao" else DO), fontsize=20, fontweight="bold", va="center")
     gia_tri = canh_bao["gia_tri"]
-    gia_tri_hien_thi = so(gia_tri) if isinstance(gia_tri, (int, float)) else gia_tri
+    if isinstance(gia_tri, (int, float)):
+        gia_tri_hien_thi = str(int(gia_tri)) if float(gia_tri).is_integer() else so(gia_tri)
+    else:
+        gia_tri_hien_thi = gia_tri
     gia_tri_hien_thi = canh_bao.get("gia_tri_chu") or f"{gia_tri_hien_thi}{canh_bao.get('don_vi', '%')}"
+    ten_may = canh_bao['host'] if str(canh_bao['host']).lower().startswith('máy') else f"Máy {canh_bao['host']}"
     ax.text(0, 0.18,
-            f"Máy {canh_bao['host']}   |   Giá trị {gia_tri_hien_thi}   |   Lúc {canh_bao['thoi_gian']}",
+            f"{ten_may}   |   Giá trị {gia_tri_hien_thi}   |   Lúc {canh_bao['thoi_gian']}",
             color=CHU, fontsize=10.5, va="center")
 
     c = du_lieu["chuoi"]
