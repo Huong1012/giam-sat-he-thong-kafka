@@ -56,7 +56,7 @@ def _khong_co_du_lieu(ax):
     ax.set_yticks([])
 
 
-def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_tren=None, duoi=False, hep=False, don_vi_nguong="%"):
+def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_tren=None, duoi=False, hep=False, don_vi_nguong="%", gioi_han_duoi=0):
     """Vẽ một hoặc nhiều đường theo giờ thật. Có ngưỡng thì tô đỏ đoạn vượt ngưỡng."""
     _dinh_dang_truc(ax, tieu_de)
     co_ve = False
@@ -77,7 +77,7 @@ def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_
         _khong_co_du_lieu(ax)
         return
     ax.set_xlim(datetime.fromtimestamp(khoang[0]), datetime.fromtimestamp(khoang[1]))
-    ax.set_ylim(bottom=0, top=gioi_han_tren)
+    ax.set_ylim(bottom=gioi_han_duoi, top=gioi_han_tren)
     if gioi_han_tren is None and all(v <= 0 for chuoi, _, _ in cac_duong for _, v in chuoi):
         ax.set_ylim(0, 1)
     if nguong:
@@ -148,9 +148,9 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     t_cb = du_lieu["t_canh_bao"]
     khoang = (du_lieu["bat_dau"], du_lieu["ket_thuc"])
 
-    fig = plt.figure(figsize=(9.2, 15.1), dpi=140, facecolor=NEN)
+    fig = plt.figure(figsize=(9.2, 15.6), dpi=140, facecolor=NEN)
     luoi = fig.add_gridspec(
-        7, 6, height_ratios=[0.75, 2.0, 2.0, 2.0, 1.7, 2.0, 2.5], hspace=1.0, wspace=1.4,
+        7, 6, height_ratios=[0.75, 2.0, 2.0, 2.0, 1.7, 2.0, 3.0], hspace=1.0, wspace=1.4,
         left=0.12, right=0.97, top=0.97, bottom=0.03,
     )
 
@@ -176,12 +176,17 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     # Hàng 1: CPU và RAM, mỗi chỉ số một biểu đồ riêng
     _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "CPU (%)", [(c.get("cpu"), "CPU", XANH_DUONG)],
               t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100)
+    tieu_de_ram = "RAM (%)"
     if c.get("ram_dung_gb") and c.get("ram_trong_gb"):
-        _ve_o_dia(fig.add_subplot(luoi[1, 3:6]), "RAM", c["ram_dung_gb"], c["ram_trong_gb"], t_cb, khoang,
-                  tieu_de="RAM")
-    else:
-        _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "RAM (%)", [(c.get("ram"), "RAM", VANG)],
-                  t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100)
+        # Ghi tổng dung lượng và mức đang dùng tại lúc cảnh báo ngay trên tiêu đề cho dễ đọc
+        n = min(len(c["ram_dung_gb"]), len(c["ram_trong_gb"]))
+        tong_gb = max(d + t for (_, d), (_, t) in zip(c["ram_dung_gb"][-n:], c["ram_trong_gb"][-n:]))
+        tieu_de_ram = f"RAM (%), tổng {so(tong_gb, 1)} GB"
+    # RAM thường ở mức cao nên thu hẹp trục dưới để thấy rõ đoạn lên xuống quanh ngưỡng
+    gia_tri_ram = [v for _, v in (c.get("ram") or [])]
+    day_ram = max(0, int((min(gia_tri_ram + [NGUONG_VE]) - 20) // 10 * 10)) if gia_tri_ram else 0
+    _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), tieu_de_ram, [(c.get("ram"), "RAM", VANG)],
+              t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day_ram)
     # Hàng 2: đĩa và mạng
     _ve_chuoi(fig.add_subplot(luoi[2, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
               [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
@@ -233,7 +238,7 @@ def ve(canh_bao, du_lieu, nhan_dinh, nguon_nhan_dinh):
     for doan in nhan_dinh.splitlines():
         if doan.strip():
             dong += textwrap.wrap(doan.strip(), width=92, subsequent_indent="    ") or [""]
-    ax.text(0.015, 0.76, "\n".join(dong[:12]), color=CHU, fontsize=10.5, va="top",
+    ax.text(0.015, 0.78, "\n".join(dong[:12]), color=CHU, fontsize=10.5, va="top",
             linespacing=1.55, transform=ax.transAxes)
     ax.text(0.985, 0.04, f"Tạo lúc {datetime.now():%Y-%m-%d %H:%M:%S}", color=CHU_MO, fontsize=8,
             ha="right", transform=ax.transAxes)
