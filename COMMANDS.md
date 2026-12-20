@@ -98,6 +98,8 @@ python watchdog.py
 
 Nếu chưa kích hoạt môi trường ảo, thay `python` bằng `.\myenv\Scripts\python.exe`.
 
+Trên Windows có thể mở cả bốn chương trình cùng lúc bằng `chay_tat_ca.bat`. `canhbao.py` mở thêm chỉ số cổng 8001 cho Prometheus.
+
 ---
 
 ## 5. Máy ảo vm-web
@@ -152,6 +154,12 @@ Chạy thử một loại cảnh báo không cần gây sự cố thật, ảnh 
 python canhbao_thu.py CPU_CAO
 python canhbao_thu.py RAM_CAO nghiem_trong
 python canhbao_thu.py DIA_DAY canh_bao
+```
+
+Giả lập máy rớt gói tin, tham số là số giây, số gói rớt mỗi giây và tên máy. Tên máy không có trong hệ thống thì sau khi dừng, `watchdog.py` sẽ báo mất dữ liệu của máy đó:
+
+```powershell
+python gia_lap_goi_rot.py 100 12 vm-gia-lap
 ```
 
 Thử lại một cảnh báo đang trong thời gian nghỉ: tắt `canhbao.py`, xóa tệp trạng thái rồi chạy lại:

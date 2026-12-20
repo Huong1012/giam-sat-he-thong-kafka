@@ -7,14 +7,15 @@
 ## 1. Tính năng
 
 - Thu thập CPU tổng, CPU từng luồng, tần số CPU, RAM, swap, dung lượng từng ổ đĩa, đọc ghi đĩa, tốc độ mạng, lỗi và gói rớt của card mạng, tiến trình tốn tài nguyên nhất, pin, thời gian chạy.
-- Giám sát nhiều máy cùng lúc, mỗi máy là một nhãn `host`. Máy thật và máy ảo Linux cùng gửi vào một cụm Kafka.
-- Truyền số liệu qua Kafka mỗi 2 giây, hiển thị trên một dashboard Grafana có chọn từng máy.
+- Giám sát nhiều máy cùng lúc, mỗi máy là một nhãn `host`. Các máy Windows và Linux cùng gửi vào một cụm Kafka. Khi thử nghiệm, máy ảo được dùng để mô phỏng thêm máy.
+- Truyền số liệu qua Kafka mỗi 2 giây, hiển thị trên một dashboard Grafana. Ô chọn máy cho chọn một hoặc nhiều máy cùng lúc, đầu trang có bảng tình trạng từng máy.
 - Phát hiện sự cố hai lớp. ksqlDB lọc thô theo ngưỡng thấp, chương trình `canhbao.py` xác nhận vượt ngưỡng liên tục một khoảng thời gian bằng Prometheus để tránh cảnh báo giả.
 - Mỗi loại cảnh báo có hai mức, cảnh báo và nghiêm trọng. Ngưỡng và thời gian xác nhận nằm trong `config.ini`, đổi được mà không sửa mã.
 - Nhờ trí tuệ nhân tạo Gemini nhận định mức độ nghiêm trọng, nguyên nhân có thể và đề xuất xử lý.
-- Vẽ ảnh cảnh báo gồm các biểu đồ quanh thời điểm sự cố, gửi qua Telegram và Discord.
+- Vẽ ảnh cảnh báo gồm các biểu đồ quanh thời điểm sự cố, gửi qua Telegram và Discord. Tin đi kèm ảnh nêu mức độ, tên máy, giá trị đo, ngưỡng đã vượt, thời gian kéo dài và phần nhận định của trí tuệ nhân tạo.
 - Chương trình canh gác phát hiện máy ngừng gửi số liệu.
 - Ghi thời gian từng bước vào `benchmark.csv` để đo độ trễ từ lúc xác nhận sự cố đến lúc gửi tin.
+- Dashboard đánh dấu thời điểm gửi cảnh báo trên biểu đồ và hiển thị độ trễ của cảnh báo gần nhất.
 
 ## 2. Các loại cảnh báo
 
@@ -68,8 +69,10 @@ DATN/
 ├── canhbao_thu.py         Chạy thử một loại cảnh báo
 ├── stresscpu.py           Tạo tải giả cho CPU
 ├── stressram.py           Tạo tải giả cho RAM
+├── gia_lap_goi_rot.py     Giả lập máy rớt gói tin ở mức số liệu
+├── chay_tat_ca.bat        Mở các chương trình Python trên Windows
+├── COMMANDS.md            Tổng hợp các lệnh hay dùng
 ├── telegram_thu.py        Kiểm tra bot Telegram
-├── telegram_chan_doan.py  Chẩn đoán bot Telegram
 ├── gemini_thu.py          Kiểm tra khóa Gemini
 ├── common/                Cấu hình và ghi nhật ký dùng chung
 ├── config.ini             Cấu hình chung
@@ -81,7 +84,7 @@ DATN/
 └── requirements.txt       Thư viện Python
 ```
 
-Các tệp sinh ra khi chạy: `benchmark.csv` (thời gian từng bước), `trang_thai_canh_bao.json` (lần gửi gần nhất), thư mục `anh_canh_bao` (ảnh đã gửi).
+Các tệp kết quả đo: `benchmark.csv` (thời gian từng bước của mỗi cảnh báo), `ket_qua_do_tre.csv` và `bieu_do_do_tre.png` (số liệu tổng hợp và biểu đồ độ trễ). Các tệp sinh ra khi chạy: `trang_thai_canh_bao.json` (lần gửi gần nhất), `giam_sat.log` (nhật ký), thư mục `anh_canh_bao` (ảnh đã gửi), ba tệp này không đưa lên GitHub.
 
 ## 5. Yêu cầu
 
@@ -151,6 +154,9 @@ python watchdog.py
 
 1. Mở `http://localhost:3000`, thêm nguồn dữ liệu Prometheus với địa chỉ `http://prometheus:9090`.
 2. Chọn Dashboards, New, Import, tải tệp `grafana_giam_sat_tong_hop.json` và chọn nguồn dữ liệu Prometheus vừa thêm.
+3. Prometheus thu thập hai nguồn, `consumer.py` ở cổng 8000 và `canhbao.py` ở cổng 8001, khai báo trong `prometheus.yml`.
+
+Dashboard gồm bảng tình trạng từng máy, các biểu đồ CPU, RAM, ổ đĩa, mạng, tiến trình, đường truyền dữ liệu và các cảnh báo đã gửi. Ô chọn máy có mục Tất cả, hoặc chọn một số máy bằng ô tích. Chữ Selected trong ô chọn là chuỗi cố định của Grafana, chưa có tiếng Việt.
 
 ## 7. Cấu hình
 
@@ -177,6 +183,12 @@ python canhbao_thu.py DIA_DAY canh_bao
 python canhbao_thu.py GOI_ROT
 ```
 
+Giả lập máy rớt gói tin. Kernel của máy ảo không tạo được gói rớt thật nên kịch bản này gửi số liệu rớt 12 gói mỗi giây vào Kafka dưới tên máy chỉ định, các bước phía sau chạy thật. Tham số gồm số giây, số gói rớt mỗi giây và tên máy, tên máy mặc định là `vm-gia-lap`.
+
+```powershell
+python gia_lap_goi_rot.py 100 12 vm-db
+```
+
 Tạo sự cố thật bằng tải giả trên máy thật.
 
 ```powershell
@@ -190,9 +202,9 @@ Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy
 
 Muốn thử lại một cảnh báo đã gửi trong thời gian nghỉ, tắt `canhbao.py`, xóa `trang_thai_canh_bao.json` rồi chạy lại.
 
-## 8.1. Chạy thêm máy ảo
+## 8.1. Chạy thêm máy giám sát
 
-Trên máy chủ giám sát cần mở cổng Kafka 9094 và địa chỉ 192.168.56.1 của card Host-only, đã khai báo trong `docker-compose.yml`. Máy ảo Ubuntu có hai card mạng, card NAT để vào mạng ngoài và cổng chuyển tiếp 2222 cho SSH, card Host-only để gửi vào Kafka.
+Mỗi máy muốn giám sát chỉ cần chạy `producer.py` và gửi được tới Kafka. Khi thử nghiệm, máy ảo VirtualBox được dùng để mô phỏng thêm máy. Trên máy chủ giám sát cần mở cổng Kafka 9094 và địa chỉ 192.168.56.1 của card Host-only, đã khai báo trong `docker-compose.yml`. Máy ảo Ubuntu có hai card mạng, card NAT để vào mạng ngoài và cổng chuyển tiếp 2222 cho SSH, card Host-only để gửi vào Kafka.
 
 Trên máy ảo, cài `python3-venv`, tạo môi trường ảo và cài `psutil`, `confluent-kafka`, `python-dotenv`. Chép `sysinfo.py`, `producer.py`, `config.ini`, thư mục `common` sang máy ảo bằng `scp`, rồi sửa trong `config.ini` của máy ảo:
 
@@ -211,12 +223,29 @@ timeout 70 python3 -c "while True: pass"
 ## 9. Hạn chế
 
 - Cảnh báo được gửi sau khoảng thời gian xác nhận, mặc định 30 giây, cộng thêm thời gian xử lý của trí tuệ nhân tạo, vẽ ảnh và gửi tin. Số đo nằm trong `benchmark.csv`.
+- Mỗi cảnh báo được xử lý lần lượt, nên khi nhiều sự cố xảy ra cùng lúc, các cảnh báo sau phải chờ. Chưa đo trường hợp nhiều máy cùng gặp sự cố.
 - Ngưỡng thô trong ksqlDB là hằng số, phải giữ thấp hơn mức cảnh báo.
-- Mới thử trên một nút Kafka và hai máy, một máy thật và một máy ảo.
+- Mới thử trên một nút Kafka và ba máy, một máy thật và hai máy ảo.
+- Gói rớt thật chưa tạo được trên máy ảo, kịch bản này chỉ giả lập ở mức số liệu.
+- Ngưỡng 80% và 90% là giá trị khởi điểm theo thông lệ, chưa suy ra từ số liệu đo nhiều tuần.
+- Máy ngừng gửi số liệu vẫn hiện trên dashboard với giá trị cuối cùng cho đến khi chạy lại `consumer.py`, cột cập nhật cách đây cho biết máy đã im lặng.
 - Đồng hồ giữa các máy có thể lệch nên thời điểm cảnh báo lấy theo giờ của máy chủ giám sát.
 - Số liệu và tên tiến trình được gửi tới dịch vụ Gemini của Google khi có cảnh báo.
 
-## 10. Dừng hệ thống
+## 10. Kết quả đo độ trễ
+
+Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
+
+| Loại sự cố | Số lần đo | Trung bình | Độ lệch chuẩn |
+| --- | --- | --- | --- |
+| CPU cao | 16 | 22,9 giây | 1,0 |
+| RAM cao | 22 | 22,9 giây | 1,0 |
+| Ổ đĩa đầy | 8 | 23,8 giây | 1,9 |
+| Mất dữ liệu | 5 | 22,2 giây | 0,6 |
+
+Phần lớn thời gian là chờ số liệu sau sự cố đến Prometheus, khoảng 14 giây, và gửi tin, khoảng 4 đến 5 giây. Trí tuệ nhân tạo và vẽ ảnh, mỗi bước mất khoảng 1 đến 2 giây.
+
+## 11. Dừng hệ thống
 
 Nhấn Ctrl+C ở các cửa sổ đang chạy chương trình Python, rồi tắt các dịch vụ.
 
