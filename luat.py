@@ -50,6 +50,16 @@ def _truy_van(loai, host, nguong, so_giay):
     if loai == "GOI_ROT":
         e = f"sum(system_network_drops_per_second{{{h}}})"
         return f"min_over_time(({e})[{cua_so}:{BUOC_QUET}s]) > {nguong}"
+    if loai == "LOI_MANG":
+        e = f"sum(system_network_errors_per_second{{{h}}})"
+        return f"min_over_time(({e})[{cua_so}:{BUOC_QUET}s]) > {nguong}"
+    if loai == "DIA_IO_CAO":
+        # Tổng đọc và ghi, đổi từ KB/s sang MB/s
+        e = f"(sum(system_disk_read_kbps{{{h}}}) + sum(system_disk_write_kbps{{{h}}})) / 1024"
+        return f"min_over_time(({e})[{cua_so}:{BUOC_QUET}s]) > {nguong}"
+    if loai == "MANG_CAO":
+        e = f"(sum(system_network_sent_kbps{{{h}}}) + sum(system_network_recv_kbps{{{h}}})) / 1024"
+        return f"min_over_time(({e})[{cua_so}:{BUOC_QUET}s]) > {nguong}"
     if loai == "DIA_DAY":
         e = f'max(system_disk_percent{{{h},disk!~"{LOOP}"}})'
         return f"min_over_time(({e})[{cua_so}:{BUOC_QUET}s]) > {nguong}"
@@ -63,6 +73,9 @@ def _vuot_cung(loai, gia_tri, nguong):
 def kiem_tra(host, loai, gia_tri_mau):
     """Trả về (mức, giá trị nhỏ nhất trong cửa sổ) nếu được xác nhận, không thì None.
     Mức nghiêm trọng được xét trước. Lỗi truy vấn Prometheus thì ném ngoại lệ."""
+    if loai == "KHOI_DONG_LAI":
+        # Máy khởi động lại là thông tin cần biết, không phải sự cố vượt ngưỡng nên chỉ ở mức cảnh báo
+        return MUC_CANH_BAO, gia_tri_mau
     if loai not in NGUONG_CANH_BAO:
         return MUC_NGHIEM_TRONG, gia_tri_mau
     canh_bao, nghiem_trong = NGUONG_CANH_BAO[loai]

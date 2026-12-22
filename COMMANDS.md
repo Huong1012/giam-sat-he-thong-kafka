@@ -194,6 +194,17 @@ Giả lập máy rớt gói tin, tham số là số giây, số gói rớt mỗi
 python gia_lap_goi_rot.py 100 12 vm-gia-lap
 ```
 
+Giả lập các sự cố còn lại bằng số liệu đẩy vào Kafka. Loại là một trong `swap`, `pin`, `dia_io`, `mang`, `loi_mang`, `khoi_dong_lai`. Sau khi nạp lại `ksql_luat.sql` và khởi động lại `canhbao.py`, `watchdog.py`:
+
+```powershell
+python gia_lap_su_co.py swap 100
+python gia_lap_su_co.py pin 100
+python gia_lap_su_co.py dia_io 100
+python gia_lap_su_co.py mang 100
+python gia_lap_su_co.py loi_mang 100
+python gia_lap_su_co.py khoi_dong_lai 100
+```
+
 Thử lại một cảnh báo đang trong thời gian nghỉ: tắt `canhbao.py`, xóa tệp trạng thái rồi chạy lại:
 
 ```powershell

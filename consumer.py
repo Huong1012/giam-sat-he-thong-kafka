@@ -9,43 +9,74 @@ from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU, ten_
 from common.logger import configure_logger
 
 GIAY_IN_TOM_TAT = 10  # màn hình in tóm tắt số liệu mới nhất mỗi 10 giây
+GIAY_XOA_MAY_IM = 300  # máy im lặng quá 300 giây thì gỡ khỏi số liệu hiển thị
+GIAY_KIEM_TRA_IM = 10  # chu kỳ kiểm tra máy im lặng
 
 logger = configure_logger("consumer")
 
-cpu = Gauge("system_cpu_percent", "Phần trăm CPU tổng", ["host"])
-cpu_core = Gauge("system_cpu_core_percent", "Phần trăm CPU từng luồng", ["host", "core"])
-ram = Gauge("system_memory_percent", "Phần trăm RAM đang dùng", ["host"])
-disk = Gauge("system_disk_percent", "Phần trăm dung lượng ổ đĩa đã dùng", ["host", "disk"])
-net_gui = Gauge("system_network_sent_kbps", "Tốc độ mạng gửi đi, KB/s", ["host"])
-net_nhan = Gauge("system_network_recv_kbps", "Tốc độ mạng nhận về, KB/s", ["host"])
-cpu_tan_so = Gauge("system_cpu_frequency_mhz", "Tần số CPU hiện tại, MHz", ["host"])
-tien_trinh = Gauge("system_process_count", "Số tiến trình đang chạy", ["host"])
-ram_dung = Gauge("system_memory_used_gb", "Dung lượng RAM đã dùng, GB", ["host"])
-ram_trong = Gauge("system_memory_available_gb", "Dung lượng RAM còn trống, GB", ["host"])
-swap = Gauge("system_swap_percent", "Phần trăm vùng nhớ tráo đổi đã dùng", ["host"])
-disk_doc = Gauge("system_disk_read_kbps", "Tốc độ đọc đĩa, KB/s", ["host"])
-disk_ghi = Gauge("system_disk_write_kbps", "Tốc độ ghi đĩa, KB/s", ["host"])
-net_loi = Gauge("system_network_errors_per_second", "Số lỗi card mạng mỗi giây", ["host", "huong"])
-net_rot = Gauge("system_network_drops_per_second", "Số gói rớt mỗi giây", ["host", "huong"])
-chay = Gauge("system_uptime_seconds", "Số giây từ lúc khởi động máy", ["host"])
-pin_pt = Gauge("system_battery_percent", "Phần trăm pin", ["host"])
-pin_sac = Gauge("system_battery_plugged", "Đang cắm sạc, 1 là có", ["host"])
-top_cpu = Gauge(
+_nhan_theo_may: dict = {}  # tên máy -> tập (chỉ số, giá trị nhãn) đã tạo, để gỡ khi máy ngừng gửi
+
+
+class GaugeTheoMay(Gauge):
+    """Gauge ghi nhớ nhãn đã tạo của từng máy."""
+
+    def labels(self, *nhan, **kwargs):
+        con = super().labels(*nhan, **kwargs)
+        if nhan:
+            _nhan_theo_may.setdefault(nhan[0], set()).add((self, nhan))
+        return con
+
+
+def xoa_may(host):
+    """Gỡ mọi chỉ số của một máy khỏi trang metrics để Grafana không còn hiển thị máy đó."""
+    for chi_so, nhan in _nhan_theo_may.pop(host, set()):
+        try:
+            chi_so.remove(*nhan)
+        except KeyError:
+            pass
+    for khoa in [k for k in _nhan_top if k[1] == host]:
+        _nhan_top.pop(khoa)
+
+
+def may_im_lang(lan_cuoi_nhan, bay_gio, nguong=GIAY_XOA_MAY_IM):
+    """Danh sách máy đã im lặng quá ngưỡng."""
+    return [host for host, luc in lan_cuoi_nhan.items() if bay_gio - luc > nguong]
+
+
+cpu = GaugeTheoMay("system_cpu_percent", "Phần trăm CPU tổng", ["host"])
+cpu_core = GaugeTheoMay("system_cpu_core_percent", "Phần trăm CPU từng luồng", ["host", "core"])
+ram = GaugeTheoMay("system_memory_percent", "Phần trăm RAM đang dùng", ["host"])
+disk = GaugeTheoMay("system_disk_percent", "Phần trăm dung lượng ổ đĩa đã dùng", ["host", "disk"])
+net_gui = GaugeTheoMay("system_network_sent_kbps", "Tốc độ mạng gửi đi, KB/s", ["host"])
+net_nhan = GaugeTheoMay("system_network_recv_kbps", "Tốc độ mạng nhận về, KB/s", ["host"])
+cpu_tan_so = GaugeTheoMay("system_cpu_frequency_mhz", "Tần số CPU hiện tại, MHz", ["host"])
+tien_trinh = GaugeTheoMay("system_process_count", "Số tiến trình đang chạy", ["host"])
+ram_dung = GaugeTheoMay("system_memory_used_gb", "Dung lượng RAM đã dùng, GB", ["host"])
+ram_trong = GaugeTheoMay("system_memory_available_gb", "Dung lượng RAM còn trống, GB", ["host"])
+swap = GaugeTheoMay("system_swap_percent", "Phần trăm vùng nhớ tráo đổi đã dùng", ["host"])
+disk_doc = GaugeTheoMay("system_disk_read_kbps", "Tốc độ đọc đĩa, KB/s", ["host"])
+disk_ghi = GaugeTheoMay("system_disk_write_kbps", "Tốc độ ghi đĩa, KB/s", ["host"])
+net_loi = GaugeTheoMay("system_network_errors_per_second", "Số lỗi card mạng mỗi giây", ["host", "huong"])
+net_rot = GaugeTheoMay("system_network_drops_per_second", "Số gói rớt mỗi giây", ["host", "huong"])
+chay = GaugeTheoMay("system_uptime_seconds", "Số giây từ lúc khởi động máy", ["host"])
+pin_pt = GaugeTheoMay("system_battery_percent", "Phần trăm pin", ["host"])
+pin_sac = GaugeTheoMay("system_battery_plugged", "Đang cắm sạc, 1 là có", ["host"])
+top_cpu = GaugeTheoMay(
     "system_top_process_cpu_percent", "Tiến trình tốn CPU nhất", ["host", "hang", "ten"]
 )
-top_ram = Gauge(
+top_ram = GaugeTheoMay(
     "system_top_process_memory_mb", "Tiến trình tốn RAM nhất, MB", ["host", "hang", "ten"]
 )
-disk_dung_gb = Gauge("system_disk_used_gb", "Dung lượng ổ đĩa đã dùng, GB", ["host", "disk"])
-disk_trong_gb = Gauge("system_disk_free_gb", "Dung lượng ổ đĩa còn trống, GB", ["host", "disk"])
-disk_tong_gb = Gauge("system_disk_total_gb", "Tổng dung lượng ổ đĩa, GB", ["host", "disk"])
+disk_dung_gb = GaugeTheoMay("system_disk_used_gb", "Dung lượng ổ đĩa đã dùng, GB", ["host", "disk"])
+disk_trong_gb = GaugeTheoMay("system_disk_free_gb", "Dung lượng ổ đĩa còn trống, GB", ["host", "disk"])
+disk_tong_gb = GaugeTheoMay("system_disk_total_gb", "Tổng dung lượng ổ đĩa, GB", ["host", "disk"])
 _nhan_top: dict = {}
-cap_nhat = Gauge(
+cap_nhat = GaugeTheoMay(
     "system_last_update_timestamp_seconds",
     "Thời điểm nhận bản ghi gần nhất, tính bằng giây",
     ["host"],
 )
-tre = Gauge(
+tre = GaugeTheoMay(
     "system_pipeline_delay_seconds",
     "Độ trễ từ lúc đo đến lúc consumer nhận, tính bằng giây",
     ["host"],
@@ -127,10 +158,20 @@ def main():
     logger.info("Nhấn Ctrl+C để dừng")
 
     moi_nhat: dict = {}
+    lan_cuoi_nhan: dict = {}
     lan_in_cuoi = 0.0
+    lan_kiem_tra_cuoi = 0.0
     try:
         while True:
             msg = consumer.poll(1.0)
+            bay_gio = time.time()
+            if bay_gio - lan_kiem_tra_cuoi >= GIAY_KIEM_TRA_IM:
+                lan_kiem_tra_cuoi = bay_gio
+                for host in may_im_lang(lan_cuoi_nhan, bay_gio):
+                    xoa_may(host)
+                    lan_cuoi_nhan.pop(host, None)
+                    moi_nhat.pop(host, None)
+                    logger.info(f"Máy {host} im lặng quá {GIAY_XOA_MAY_IM} giây, đã gỡ khỏi số liệu hiển thị")
             if msg is None:
                 continue
             loi = msg.error()
@@ -151,7 +192,9 @@ def main():
                     f"cpu={ban_ghi['cpu']}% ram={ban_ghi['ram']}%",
                     extra={"chi_file": True},
                 )
-                moi_nhat[ten_hien_thi(ban_ghi["host"])] = (ban_ghi["cpu"], ban_ghi["ram"])
+                ten_may = ten_hien_thi(ban_ghi["host"])
+                moi_nhat[ten_may] = (ban_ghi["cpu"], ban_ghi["ram"])
+                lan_cuoi_nhan[ten_may] = time.time()
                 if time.time() - lan_in_cuoi >= GIAY_IN_TOM_TAT:
                     logger.info("Mới nhất: " + " | ".join(
                         f"{host} cpu={cpu}% ram={ram}%" for host, (cpu, ram) in moi_nhat.items()

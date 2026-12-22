@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt  # type: ignore  # noqa: E402
 from matplotlib import font_manager  # type: ignore  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # type: ignore  # noqa: E402
 
-from common.config import BUOC_GIAY, NGUONG_PIN, NGUONG_ROT, NGUONG_SWAP, NGUONG_VE  # noqa: E402
+from common.config import BUOC_GIAY, NGUONG_DIA_IO, NGUONG_LOI, NGUONG_MANG, NGUONG_PIN, NGUONG_ROT, NGUONG_SWAP, NGUONG_VE  # noqa: E402
+from thu_thap import tong_hai_chuoi  # noqa: E402
 
 # Chọn phông có sẵn trong máy, ưu tiên phông hỗ trợ tiếng Việt đầy đủ
 _PHONG = ["Segoe UI", "Arial", "DejaVu Sans"]
@@ -189,10 +190,21 @@ def ve(canh_bao, du_lieu):
     _ve_chuoi(fig.add_subplot(luoi[0, 3:6]), tieu_de_ram, [(c.get("ram"), "RAM", VANG)],
               t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day_ram)
     # Hàng 2: đĩa và mạng
-    _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
-              [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
-    _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Tốc độ mạng (KB/s)",
-              [(c.get("gui"), "Gửi", XANH_LA), (c.get("nhan"), "Nhận", XANH_DUONG)], t_cb, khoang)
+    loai_cb = canh_bao.get("loai")
+    if loai_cb == "DIA_IO_CAO":
+        _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc cộng ghi ổ đĩa (MB/s)",
+                  [(tong_hai_chuoi(c.get("doc") or [], c.get("ghi") or [], 1024), "Tổng", DO)], t_cb, khoang,
+                  nguong=NGUONG_DIA_IO, don_vi_nguong=" MB/s")
+    else:
+        _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
+                  [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
+    if loai_cb == "MANG_CAO":
+        _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Gửi cộng nhận qua mạng (MB/s)",
+                  [(tong_hai_chuoi(c.get("gui") or [], c.get("nhan") or [], 1024), "Tổng", DO)], t_cb, khoang,
+                  nguong=NGUONG_MANG, don_vi_nguong=" MB/s")
+    else:
+        _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Tốc độ mạng (KB/s)",
+                  [(c.get("gui"), "Gửi", XANH_LA), (c.get("nhan"), "Nhận", XANH_DUONG)], t_cb, khoang)
     # Hàng 3: mỗi ổ đĩa một biểu đồ riêng, tính bằng phần trăm dung lượng đã dùng
     gb = du_lieu["disk_gb"]
     cac_o = [o for o in sorted(set(gb["da_dung"]) & set(gb["con_trong"]))
@@ -213,6 +225,10 @@ def ve(canh_bao, du_lieu):
         _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt/giây (mô phỏng)" if canh_bao.get("mo_phong") else "Gói rớt mỗi giây (tổng vào và ra)",
                   [(c.get("rot_tong"), "Tổng", DO)], t_cb, khoang, nguong=NGUONG_ROT, hep=co_pin,
                   don_vi_nguong=" gói")
+    elif loai_cb == "LOI_MANG":
+        _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Lỗi card mạng mỗi giây (tổng vào và ra)",
+                  [(c.get("loi_tong"), "Tổng", DO)], t_cb, khoang, nguong=NGUONG_LOI, hep=co_pin,
+                  don_vi_nguong=" lỗi")
     else:
         _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt mỗi giây",
                   [(c.get("rot_vao"), "Rớt vào", XANH_DUONG), (c.get("rot_ra"), "Rớt ra", VANG)],

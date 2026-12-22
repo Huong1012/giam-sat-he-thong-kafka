@@ -53,7 +53,7 @@ CONG_METRICS_CANHBAO = config.getint("CANHBAO", "cong_metrics", fallback=8001)
 # Khoảng nghỉ riêng theo (loại, mức), loại nào không khai báo thì dùng KHOANG_NGHI
 KHOANG_NGHI_RIENG = {}
 if config.has_section("KHOANG_NGHI"):
-    for _khoa, _loai in (("dia", "DIA_DAY"), ("cpu", "CPU_CAO"), ("ram", "RAM_CAO"), ("swap", "SWAP_CAO"), ("pin", "PIN_YEU"), ("rot", "GOI_ROT")):
+    for _khoa, _loai in (("dia", "DIA_DAY"), ("cpu", "CPU_CAO"), ("ram", "RAM_CAO"), ("swap", "SWAP_CAO"), ("pin", "PIN_YEU"), ("rot", "GOI_ROT"), ("dia_io", "DIA_IO_CAO"), ("mang", "MANG_CAO"), ("loi", "LOI_MANG"), ("khoi_dong", "KHOI_DONG_LAI")):
         for _muc in ("canh_bao", "nghiem_trong"):
             if config.has_option("KHOANG_NGHI", f"{_khoa}_{_muc}"):
                 KHOANG_NGHI_RIENG[(_loai, _muc)] = config.getint("KHOANG_NGHI", f"{_khoa}_{_muc}")
@@ -89,12 +89,18 @@ NGUONG_CANH_BAO = {
     "SWAP_CAO": _nguong("swap"),
     "PIN_YEU": _nguong("pin"),
     "GOI_ROT": _nguong("rot"),
+    "DIA_IO_CAO": _nguong("dia_io"),
+    "MANG_CAO": _nguong("mang"),
+    "LOI_MANG": _nguong("loi"),
 }
 # Đường ngưỡng vẽ trong ảnh lấy theo mức cảnh báo
 NGUONG_VE = NGUONG_CANH_BAO["CPU_CAO"][0]
 NGUONG_SWAP = NGUONG_CANH_BAO["SWAP_CAO"][0]
 NGUONG_PIN = NGUONG_CANH_BAO["PIN_YEU"][0]
 NGUONG_ROT = NGUONG_CANH_BAO["GOI_ROT"][0]
+NGUONG_DIA_IO = NGUONG_CANH_BAO["DIA_IO_CAO"][0]
+NGUONG_MANG = NGUONG_CANH_BAO["MANG_CAO"][0]
+NGUONG_LOI = NGUONG_CANH_BAO["LOI_MANG"][0]
 
 WATCHDOG_CHU_KY = config.getint("WATCHDOG", "chu_ky_giay")
 MAT_DU_LIEU_GIAY = config.getint("WATCHDOG", "mat_du_lieu_giay")

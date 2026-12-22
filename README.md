@@ -29,7 +29,11 @@ Mỗi loại có hai mức. Chỉ gửi khi giá trị vượt ngưỡng liên t
 | SWAP_CAO | trên 70% | trên 80% | Phần trăm swap |
 | PIN_YEU | dưới 30% | dưới 20% | Phần trăm pin, chỉ khi không cắm sạc |
 | GOI_ROT | trên 2 gói mỗi giây | trên 5 gói mỗi giây | Tổng gói rớt hai chiều |
-| MAT_DU_LIEU | không có | quá 60 giây không nhận số liệu | Số giây mất liên lạc |
+| DIA_IO_CAO | trên 50 MB/giây | trên 100 MB/giây | Tổng đọc cộng ghi của mọi ổ đĩa, megabyte mỗi giây |
+| MANG_CAO | trên 20 MB/giây | trên 50 MB/giây | Tổng gửi cộng nhận của mọi card mạng, megabyte mỗi giây |
+| LOI_MANG | trên 1 lỗi mỗi giây | trên 5 lỗi mỗi giây | Tổng lỗi card mạng hai chiều |
+| MAT_DU_LIEU | không có | quá 15 giây không nhận số liệu | Số giây mất liên lạc |
+| KHOI_DONG_LAI | không có | thời gian chạy của máy tụt về gần 0 | Số giây máy đã chạy từ lúc khởi động lại |
 
 Ổ đĩa được chọn tự động theo máy, ví dụ ổ C trên Windows hay `/dev/sda2` trên Linux, bỏ qua các ổ ảo `/dev/loop`.
 
@@ -70,6 +74,7 @@ DATN/
 ├── stresscpu.py           Tạo tải giả cho CPU
 ├── stressram.py           Tạo tải giả cho RAM
 ├── gia_lap_goi_rot.py     Giả lập máy rớt gói tin ở mức số liệu
+├── gia_lap_su_co.py       Giả lập swap cao, pin yếu, đĩa, mạng, lỗi mạng, khởi động lại
 ├── chay_tat_ca.bat        Mở các chương trình Python trên Windows
 ├── COMMANDS.md            Tổng hợp các lệnh hay dùng
 ├── telegram_thu.py        Kiểm tra bot Telegram
@@ -163,7 +168,7 @@ Dashboard gồm bảng tình trạng từng máy, các biểu đồ CPU, RAM, �
 Tệp `config.ini` chứa các tham số chính.
 
 - `NGUONG thoi_gian_giay`: thời gian vượt ngưỡng liên tục trước khi báo, mặc định 30 giây. Đặt 0 để báo ngay như cách cũ.
-- `NGUONG cpu_canh_bao`, `cpu_nghiem_trong` và các khóa tương tự cho `ram`, `dia`, `swap`, `pin`, `rot`: hai mức ngưỡng của từng loại.
+- `NGUONG cpu_canh_bao`, `cpu_nghiem_trong` và các khóa tương tự cho `ram`, `dia`, `swap`, `pin`, `rot`, `dia_io`, `mang`, `loi`: hai mức ngưỡng của từng loại.
 - `KHOANG_NGHI`: khoảng nghỉ riêng theo loại và mức, ví dụ `dia_canh_bao = 86400`, `cpu_canh_bao = 900`. Loại nào không khai báo dùng `CANHBAO khoang_nghi`, mặc định 300 giây.
 - `PRODUCER chu_ky`: chu kỳ gửi số liệu, mặc định 2 giây.
 - `PROMETHEUS cua_so_giay`, `sau_canh_bao_giay`, `doi_toi_giay`: khoảng thời gian lấy số liệu quanh sự cố và thời gian chờ để Prometheus có đủ số liệu.
@@ -182,12 +187,27 @@ python canhbao_thu.py CPU_CAO
 python canhbao_thu.py RAM_CAO nghiem_trong
 python canhbao_thu.py DIA_DAY canh_bao
 python canhbao_thu.py GOI_ROT
+python canhbao_thu.py DIA_IO_CAO
+python canhbao_thu.py MANG_CAO
+python canhbao_thu.py LOI_MANG
+python canhbao_thu.py KHOI_DONG_LAI
 ```
 
 Giả lập máy rớt gói tin. Kernel của máy ảo không tạo được gói rớt thật nên kịch bản này gửi số liệu rớt 12 gói mỗi giây vào Kafka dưới tên máy chỉ định, các bước phía sau chạy thật. Tham số gồm số giây, số gói rớt mỗi giây và tên máy, tên máy mặc định là `vm-gia-lap`.
 
 ```powershell
 python gia_lap_goi_rot.py 100 12 vm-db
+```
+
+Giả lập sự cố khác bằng số liệu đẩy vào Kafka dưới tên máy riêng, các bước phía sau chạy thật. Loại gồm `swap`, `pin`, `dia_io`, `mang`, `loi_mang`, `khoi_dong_lai`. Tham số gồm loại, số giây và tên máy, mặc định 100 giây và `vm-gia-lap`.
+
+```powershell
+python gia_lap_su_co.py swap 100
+python gia_lap_su_co.py pin 100
+python gia_lap_su_co.py dia_io 100
+python gia_lap_su_co.py mang 100
+python gia_lap_su_co.py loi_mang 100
+python gia_lap_su_co.py khoi_dong_lai 100
 ```
 
 Tạo sự cố thật bằng tải giả trên máy thật.
@@ -199,7 +219,7 @@ python stressram.py
 
 Thử cảnh báo giả: tạo tải CPU dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng" và không có tin nhắn. Tạo tải trên 40 giây thì có tin nhắn.
 
-Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 60 giây.
+Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 15 giây.
 
 Muốn thử lại một cảnh báo đã gửi trong thời gian nghỉ, tắt `canhbao.py`, xóa `trang_thai_canh_bao.json` rồi chạy lại.
 

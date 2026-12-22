@@ -80,6 +80,15 @@ def _top(ten_metric, host, luc):
     return [(ten, gia_tri) for _, ten, gia_tri in dong]
 
 
+def tong_hai_chuoi(a, b, chia=1.0):
+    """Cộng hai chuỗi (thời điểm, giá trị) theo từng thời điểm, rồi chia cho `chia`."""
+    tong = {}
+    for chuoi in (a, b):
+        for t, v in chuoi:
+            tong[t] = tong.get(t, 0.0) + v
+    return [(t, v / chia) for t, v in sorted(tong.items())]
+
+
 def lay_du_lieu(host, t_canh_bao=None):
     """Lấy số liệu quanh thời điểm cảnh báo: từ CUA_SO_GIAY giây trước đến SAU_CANH_BAO giây sau.
     Không có thời điểm cảnh báo thì lấy đến hiện tại. Lỗi ở phần nào thì phần đó rỗng."""
@@ -120,6 +129,14 @@ def lay_du_lieu(host, t_canh_bao=None):
     except Exception as loi:
         logger.error(f"Không lấy được gói rớt: {type(loi).__name__}")
         du_lieu["chuoi"]["rot_vao"] = du_lieu["chuoi"]["rot_ra"] = []
+    try:
+        loi_mang = _chuoi_theo_nhan("system_network_errors_per_second", "huong", host, bat_dau, ket_thuc)
+        du_lieu["chuoi"]["loi_vao"] = loi_mang.get("vao", [])
+        du_lieu["chuoi"]["loi_ra"] = loi_mang.get("ra", [])
+        du_lieu["chuoi"]["loi_tong"] = tong_hai_chuoi(du_lieu["chuoi"]["loi_vao"], du_lieu["chuoi"]["loi_ra"])
+    except Exception as loi:
+        logger.error(f"Không lấy được lỗi card mạng: {type(loi).__name__}")
+        du_lieu["chuoi"]["loi_vao"] = du_lieu["chuoi"]["loi_ra"] = du_lieu["chuoi"]["loi_tong"] = []
 
     for khoa, metric in (
         ("top_cpu", "system_top_process_cpu_percent"),

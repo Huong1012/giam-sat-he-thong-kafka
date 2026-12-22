@@ -22,6 +22,8 @@ NHAN_CHUOI = {
     "pin": "Pin (%)",
     "rot_vao": "Gói rớt vào (gói/giây)",
     "rot_ra": "Gói rớt ra (gói/giây)",
+    "loi_vao": "Lỗi card mạng chiều vào (lỗi/giây)",
+    "loi_ra": "Lỗi card mạng chiều ra (lỗi/giây)",
 }
 
 NGU_CANH = {
@@ -32,6 +34,10 @@ NGU_CANH = {
     "DIA_DAY": "Một ổ đĩa gần đầy, giá trị là phần trăm dung lượng đã dùng.",
     "GOI_ROT": "Card mạng đang rớt gói, giá trị là tổng số gói rớt mỗi giây cả hai chiều. Nguyên nhân thường là đường truyền hoặc Wi-Fi yếu, driver mạng, hoặc card mạng quá tải.",
     "SWAP_CAO": "Vùng nhớ tráo đổi dùng nhiều, thường do RAM thật không đủ.",
+    "DIA_IO_CAO": "Ổ đĩa đang đọc và ghi liên tục ở tốc độ cao, giá trị là tổng đọc cộng ghi tính bằng megabyte mỗi giây. Nguyên nhân thường là một tiến trình sao chép, sao lưu, ghi nhật ký hoặc cơ sở dữ liệu đang chạy nặng, có thể làm các tiến trình khác chậm lại.",
+    "MANG_CAO": "Lưu lượng mạng đang ở mức cao liên tục, giá trị là tổng gửi cộng nhận tính bằng megabyte mỗi giây. Nguyên nhân thường là tải xuống hoặc tải lên lớn, sao lưu qua mạng, hoặc một tiến trình gửi dữ liệu bất thường.",
+    "LOI_MANG": "Card mạng ghi nhận lỗi gói tin, giá trị là tổng số lỗi mỗi giây cả hai chiều. Nguyên nhân thường là cáp hoặc đường truyền kém, driver mạng, hoặc card mạng hỏng.",
+    "KHOI_DONG_LAI": "Máy vừa khởi động lại, thời gian chạy của máy bị đặt lại về gần 0. Cần xác định đây là khởi động có kế hoạch hay do sự cố như mất điện, treo máy hoặc lỗi hệ thống.",
 }
 
 

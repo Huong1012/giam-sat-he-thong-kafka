@@ -59,7 +59,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_cpu_percent{host=~\"$host\"}",
+          "expr": "system_cpu_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -70,7 +70,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_memory_percent{host=~\"$host\"}",
+          "expr": "system_memory_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -81,7 +81,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_swap_percent{host=~\"$host\"}",
+          "expr": "system_swap_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -92,7 +92,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "max by (host) (system_disk_percent{host=~\"$host\",disk!~\"/dev/loop.*\"})",
+          "expr": "max by (host) (system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"})",
           "instant": true,
           "range": false,
           "format": "table",
@@ -103,7 +103,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_process_count{host=~\"$host\"}",
+          "expr": "system_process_count{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -114,7 +114,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_uptime_seconds{host=~\"$host\"}",
+          "expr": "system_uptime_seconds{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -125,7 +125,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_battery_percent{host=~\"$host\"}",
+          "expr": "system_battery_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -136,7 +136,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "time() - system_last_update_timestamp_seconds{host=~\"$host\"}",
+          "expr": "time() - system_last_update_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -616,7 +616,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_cpu_percent{host=~\"$host\"}",
+          "expr": "system_cpu_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -729,7 +729,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_memory_percent{host=~\"$host\"}",
+          "expr": "system_memory_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -842,7 +842,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_cpu_frequency_mhz{host=~\"$host\"}",
+          "expr": "system_cpu_frequency_mhz{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -933,7 +933,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_cpu_core_percent{host=~\"$host\"}",
+          "expr": "system_cpu_core_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} · luồng {{core}}",
           "instant": true,
           "range": false,
@@ -1022,7 +1022,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_disk_percent{host=~\"$host\",disk!~\"/dev/loop.*\"}",
+          "expr": "system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"}",
           "legendFormat": "{{host}} - {{disk}}",
           "instant": true,
           "range": false,
@@ -1092,7 +1092,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_disk_read_kbps{host=~\"$host\"}",
+          "expr": "system_disk_read_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Đọc",
           "refId": "A"
         },
@@ -1101,7 +1101,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_disk_write_kbps{host=~\"$host\"}",
+          "expr": "system_disk_write_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Ghi",
           "refId": "B"
         }
@@ -1226,7 +1226,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_network_sent_kbps{host=~\"$host\"}",
+          "expr": "system_network_sent_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Gửi",
           "refId": "A"
         },
@@ -1235,7 +1235,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_network_recv_kbps{host=~\"$host\"}",
+          "expr": "system_network_recv_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Nhận",
           "refId": "B"
         }
@@ -1344,7 +1344,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "label_replace(label_replace(system_network_errors_per_second{host=~\"$host\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
+          "expr": "label_replace(label_replace(system_network_errors_per_second{host=~\"$host\",host!=\"vm-gia-lap\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
           "legendFormat": "{{host}} - Lỗi {{huong}}",
           "refId": "A"
         }
@@ -1453,7 +1453,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "label_replace(label_replace(system_network_drops_per_second{host=~\"$host\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
+          "expr": "label_replace(label_replace(system_network_drops_per_second{host=~\"$host\",host!=\"vm-gia-lap\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
           "legendFormat": "{{host}} - Rớt {{huong}}",
           "refId": "A"
         }
@@ -1578,7 +1578,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_cpu_percent{host=~\"$host\"}))",
+          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_cpu_percent{host=~\"$host\",host!=\"vm-gia-lap\"}))",
           "legendFormat": "{{host}} - {{ten}}",
           "instant": true,
           "range": false,
@@ -1630,7 +1630,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_memory_mb{host=~\"$host\"}))",
+          "expr": "topk by (host) (5, sum by (host, ten) (system_top_process_memory_mb{host=~\"$host\",host!=\"vm-gia-lap\"}))",
           "legendFormat": "{{host}} - {{ten}}",
           "instant": true,
           "range": false,
@@ -1698,7 +1698,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_pipeline_delay_seconds{host=~\"$host\"}",
+          "expr": "system_pipeline_delay_seconds{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -1810,7 +1810,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "time() - system_last_update_timestamp_seconds{host=~\"$host\"}",
+          "expr": "time() - system_last_update_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
         }
@@ -1921,7 +1921,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_memory_used_gb{host=~\"$host\"}",
+          "expr": "system_memory_used_gb{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -1932,7 +1932,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_memory_available_gb{host=~\"$host\"}",
+          "expr": "system_memory_available_gb{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "instant": true,
           "range": false,
           "format": "table",
@@ -2016,7 +2016,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "canh_bao_do_tre_giay{host=~\"$host\"}",
+          "expr": "canh_bao_do_tre_giay{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - {{loai}} ({{muc}})",
           "instant": true,
           "range": false,
@@ -2077,10 +2077,10 @@
           "uid": "${DS_PROMETHEUS}"
         },
         "query": {
-          "query": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
+          "query": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent{host!=\"vm-gia-lap\"}), \"re\", \"\", \"host\"))",
           "refId": "host"
         },
-        "definition": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent), \"re\", \"\", \"host\"))",
+        "definition": "query_result(label_replace(label_replace(vector(1), \"host\", \"Tất cả\", \"\", \"\"), \"re\", \"\\x24\\x24__all\", \"\", \"\") or label_join(max by (host) (system_cpu_percent{host!=\"vm-gia-lap\"}), \"re\", \"\", \"host\"))",
         "refresh": 2,
         "multi": true,
         "includeAll": false,
@@ -2096,23 +2096,90 @@
         },
         "regex": "/host=\"(?<text>[^\"]+)\",\\s*re=\"(?<value>[^\"]+)\"/",
         "allValue": ".*"
+      },
+      {
+        "name": "canh_bao",
+        "label": "Cảnh báo đã gửi",
+        "type": "switch",
+        "query": "1,0",
+        "current": {
+          "selected": true,
+          "text": "1",
+          "value": "1"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "1",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "0",
+            "value": "0"
+          }
+        ],
+        "hide": 0
       }
     ]
   },
   "annotations": {
     "list": [
       {
-        "name": "Cảnh báo đã gửi",
+        "name": "Cảnh báo LAPTOPcuaHuong",
         "datasource": {
           "type": "prometheus",
           "uid": "${DS_PROMETHEUS}"
         },
         "enable": true,
-        "iconColor": "red",
-        "expr": "changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\"} offset 30s)",
+        "iconColor": "#5794F2",
+        "expr": "(changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"LAPTOPcuaHuong\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"LAPTOPcuaHuong\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"LAPTOPcuaHuong\"} offset 30s)) and on() (vector($canh_bao) == 1)",
         "step": "15s",
         "titleFormat": "Cảnh báo {{loai}}",
-        "textFormat": "{{host}}, mức {{muc}}"
+        "textFormat": "{{host}}, mức {{muc}}",
+        "hide": true
+      },
+      {
+        "name": "Cảnh báo Máy 1",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": true,
+        "iconColor": "#B877D9",
+        "expr": "(changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 1\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 1\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 1\"} offset 30s)) and on() (vector($canh_bao) == 1)",
+        "step": "15s",
+        "titleFormat": "Cảnh báo {{loai}}",
+        "textFormat": "{{host}}, mức {{muc}}",
+        "hide": true
+      },
+      {
+        "name": "Cảnh báo Máy 2",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": true,
+        "iconColor": "#FF9830",
+        "expr": "(changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 2\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 2\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host=\"Máy 2\"} offset 30s)) and on() (vector($canh_bao) == 1)",
+        "step": "15s",
+        "titleFormat": "Cảnh báo {{loai}}",
+        "textFormat": "{{host}}, mức {{muc}}",
+        "hide": true
+      },
+      {
+        "name": "Cảnh báo máy khác",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": true,
+        "iconColor": "#8E8E8E",
+        "expr": "(changes(canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host!~\"LAPTOPcuaHuong|Máy 1|Máy 2\"}[30s]) > 0 or (canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host!~\"LAPTOPcuaHuong|Máy 1|Máy 2\"} unless canh_bao_lan_cuoi_timestamp_seconds{host=~\"$host\",host!=\"vm-gia-lap\", host!~\"LAPTOPcuaHuong|Máy 1|Máy 2\"} offset 30s)) and on() (vector($canh_bao) == 1)",
+        "step": "15s",
+        "titleFormat": "Cảnh báo {{loai}}",
+        "textFormat": "{{host}}, mức {{muc}}",
+        "hide": true
       }
     ]
   }

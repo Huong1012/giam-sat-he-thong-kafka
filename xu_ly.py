@@ -2,6 +2,7 @@
 import csv
 import time
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from prometheus_client import Gauge  # type: ignore
@@ -29,8 +30,15 @@ TEN_LOAI = {
     "PIN_YEU": "Pin yếu",
     "GOI_ROT": "Mạng rớt gói",
     "MAT_DU_LIEU": "Mất dữ liệu từ thiết bị",
+    "DIA_IO_CAO": "Ổ đĩa đọc ghi cao",
+    "MANG_CAO": "Mạng tải cao",
+    "LOI_MANG": "Card mạng báo lỗi",
+    "KHOI_DONG_LAI": "Máy khởi động lại",
 }
-DON_VI = {"MAT_DU_LIEU": " giây", "GOI_ROT": " gói/giây"}
+DON_VI = {
+    "MAT_DU_LIEU": " giây", "GOI_ROT": " gói/giây", "DIA_IO_CAO": " MB/giây", "MANG_CAO": " MB/giây",
+    "LOI_MANG": " lỗi/giây", "KHOI_DONG_LAI": " giây",
+}
 TEN_MUC = {"canh_bao": "CẢNH BÁO", "nghiem_trong": "NGHIÊM TRỌNG"}
 FILE_DO_TRE = THU_MUC_DU_AN / "benchmark.csv"
 
@@ -54,6 +62,8 @@ def dong_nguong(loai, muc):
     khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
     if khoa == "MAT_DU_LIEU":
         return f"Ngưỡng: quá {MAT_DU_LIEU_GIAY} giây không nhận được số liệu"
+    if khoa == "KHOI_DONG_LAI":
+        return "Dấu hiệu: thời gian chạy của máy bị đặt lại về gần 0, giá trị là số giây máy đã chạy từ lúc khởi động"
     if khoa not in NGUONG_CANH_BAO:
         return ""
     canh_bao, nghiem_trong = NGUONG_CANH_BAO[khoa]
@@ -186,8 +196,11 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
         dong_tin += ["", nhan_dinh.strip()]
     chu_thich = "\n".join(dong_tin)
     t0 = time.time()
-    ok_tele = gui_telegram(anh, chu_thich)
-    ok_disc = gui_discord(anh, chu_thich)
+    # Gửi hai nơi song song, thời gian gửi chỉ còn bằng nơi chậm hơn
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_tele = pool.submit(gui_telegram, anh, chu_thich)
+        f_disc = pool.submit(gui_discord, anh, chu_thich)
+        ok_tele, ok_disc = f_tele.result(), f_disc.result()
     t_gui = time.time() - t0
 
     tong_tu_mau = time.time() - t_canh_bao

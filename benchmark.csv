@@ -77,3 +77,52 @@
 2026-12-21 04:27:20,LAPTOPcuaHuong,RAM_CAO,nghiem_trong,14.3,0.1,2.2,1.2,4.6,23.2,53.2
 2026-12-21 04:42:44,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.6,0.2,1.1,1.5,5.8,23.6,53.6
 2026-12-21 04:58:12,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.6,0.2,1.2,0.5,4.0,20.9,50.9
+2026-12-23 01:46:47,LAPTOPcuaHuong,DIA_DAY_C,canh_bao,14.4,0.2,1.7,1.4,5.2,23.4,53.4
+2026-12-23 01:47:10,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.6,0.2,9.3,0.7,4.1,29.3,59.3
+2026-12-23 01:47:49,Máy 1,MAT_DU_LIEU,nghiem_trong,14.9,0.2,0.9,1.3,4.9,22.2,52.2
+2026-12-23 01:48:11,Máy 2,MAT_DU_LIEU,nghiem_trong,14.8,0.2,0.7,1.1,3.6,20.6,50.6
+2026-12-23 02:04:32,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.6,0.2,1.1,1.3,5.1,22.6,52.6
+2026-12-23 02:19:57,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.1,0.1,1.0,1.6,6.7,24.4,54.4
+2026-12-23 02:25:21,Máy 2,MAT_DU_LIEU,nghiem_trong,14.3,0.2,1.2,1.0,3.9,21.3,51.3
+2026-12-23 02:26:31,Máy 1,MAT_DU_LIEU,nghiem_trong,14.2,0.2,9.0,1.3,4.4,29.8,59.8
+2026-12-23 02:36:37,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.7,0.2,3.4,1.4,5.8,25.7,55.7
+2026-12-23 02:55:34,Máy 1,MAT_DU_LIEU,nghiem_trong,15.0,0.2,1.1,1.3,3.9,21.4,51.4
+2026-12-23 02:56:27,LAPTOPcuaHuong,RAM_CAO,canh_bao,14.2,0.2,0.9,1.2,4.8,22.1,52.1
+2026-12-23 02:56:49,Máy 2,MAT_DU_LIEU,nghiem_trong,14.9,0.1,4.1,0.8,4.9,24.9,54.9
+2026-12-23 03:11:52,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.2,0.2,1.5,1.2,2.9,13.8,43.8
+2026-12-23 03:13:19,vm-gia-lap,SWAP_CAO,nghiem_trong,7.8,0.2,1.1,1.1,2.4,12.8,42.8
+2026-12-23 03:14:49,vm-gia-lap,MAT_DU_LIEU,nghiem_trong,7.9,0.2,1.3,1.0,2.2,12.7,42.7
+2026-12-23 03:15:37,vm-gia-lap,KHOI_DONG_LAI,canh_bao,7.4,0.2,0.9,1.5,2.0,12.6,42.6
+2026-12-23 03:15:49,vm-gia-lap,PIN_YEU,nghiem_trong,7.4,0.2,0.9,1.2,1.9,12.1,42.1
+2026-12-23 03:18:42,vm-gia-lap,DIA_IO_CAO,canh_bao,7.1,0.2,0.8,1.3,2.3,12.6,42.6
+2026-12-23 03:21:16,vm-gia-lap,MANG_CAO,canh_bao,7.6,0.2,1.6,1.3,2.3,13.4,43.4
+2026-12-23 03:22:31,vm-gia-lap,MAT_DU_LIEU,nghiem_trong,7.1,0.2,1.6,1.2,2.3,13.3,43.3
+2026-12-23 03:23:52,vm-gia-lap,LOI_MANG,canh_bao,7.3,0.2,0.9,1.2,2.0,12.3,42.3
+2026-12-23 03:26:38,vm-gia-lap,KHOI_DONG_LAI,canh_bao,7.5,0.2,0.8,1.3,2.5,12.9,42.9
+2026-12-23 03:28:51,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.5,0.2,1.5,1.1,2.6,13.3,43.3
+2026-12-23 03:31:17,vm-gia-lap,SWAP_CAO,nghiem_trong,7.3,0.2,1.2,1.3,2.1,12.8,42.8
+2026-12-23 03:32:38,vm-gia-lap,MAT_DU_LIEU,nghiem_trong,7.9,0.2,4.1,1.1,2.7,16.1,46.1
+2026-12-23 03:33:23,vm-gia-lap,PIN_YEU,nghiem_trong,7.6,0.2,3.6,1.4,3.4,16.5,46.5
+2026-12-23 03:36:31,vm-gia-lap,DIA_IO_CAO,canh_bao,7.8,0.2,4.3,1.2,2.2,15.9,45.9
+2026-12-23 03:39:03,vm-gia-lap,MANG_CAO,canh_bao,7.6,0.2,0.9,1.3,2.4,12.8,42.8
+2026-12-23 03:40:14,vm-gia-lap,MAT_DU_LIEU,nghiem_trong,7.2,0.2,1.7,1.1,2.3,13.3,43.3
+2026-12-23 03:41:35,vm-gia-lap,LOI_MANG,canh_bao,7.7,0.2,1.2,1.3,1.9,12.6,42.6
+2026-12-23 03:44:06,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.9,0.2,1.2,1.3,2.5,13.2,43.2
+2026-12-23 03:44:23,vm-gia-lap,KHOI_DONG_LAI,canh_bao,7.7,0.2,1.4,1.3,2.4,13.2,43.2
+2026-12-23 03:59:23,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.0,0.2,8.7,1.4,2.7,20.9,50.9
+2026-12-23 04:03:32,Máy 1,CPU_CAO,canh_bao,7.9,0.2,3.6,1.9,2.6,16.2,46.2
+2026-12-23 04:03:48,LAPTOPcuaHuong,RAM_CAO,nghiem_trong,7.6,0.2,1.0,1.0,2.6,12.8,42.8
+2026-12-23 04:04:07,Máy 1,RAM_CAO,nghiem_trong,7.9,0.2,2.2,1.5,2.5,14.4,44.4
+2026-12-23 04:11:58,Máy 1,SWAP_CAO,nghiem_trong,7.4,0.2,8.1,1.2,2.7,20.2,50.2
+2026-12-23 04:14:34,Máy 1,MANG_CAO,nghiem_trong,7.3,0.2,1.3,1.5,2.6,13.5,43.5
+2026-12-23 04:17:45,Máy 1,DIA_IO_CAO,nghiem_trong,7.3,0.2,1.3,1.4,2.5,13.4,43.4
+2026-12-23 04:17:58,LAPTOPcuaHuong,DIA_IO_CAO,nghiem_trong,7.6,0.2,0.9,1.9,2.5,13.4,43.4
+2026-12-23 04:18:11,Máy 2,MAT_DU_LIEU,nghiem_trong,7.5,0.2,5.1,1.2,2.4,16.9,46.9
+2026-12-23 04:18:28,Máy 2,KHOI_DONG_LAI,canh_bao,7.5,0.2,2.1,1.6,2.0,13.9,43.9
+2026-12-23 04:18:46,LAPTOPcuaHuong,MAT_DU_LIEU,nghiem_trong,7.2,0.2,1.8,1.2,2.0,13.1,43.1
+2026-12-23 04:19:04,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.3,0.2,1.3,1.2,2.5,13.2,43.2
+2026-12-23 04:27:46,Máy 1,MAT_DU_LIEU,nghiem_trong,7.6,0.2,1.1,1.1,2.3,12.8,42.8
+2026-12-23 04:27:58,Máy 2,MAT_DU_LIEU,nghiem_trong,7.2,0.2,4.6,1.4,2.6,16.8,46.8
+2026-12-23 04:34:25,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.4,0.2,1.6,1.6,2.4,13.8,43.8
+2026-12-23 04:36:56,LAPTOPcuaHuong,MAT_DU_LIEU,nghiem_trong,7.7,0.2,3.2,1.5,2.7,15.5,45.5
+2026-12-23 04:49:44,LAPTOPcuaHuong,RAM_CAO,canh_bao,7.7,0.2,1.1,1.6,2.6,13.5,43.5
