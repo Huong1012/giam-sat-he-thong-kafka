@@ -75,6 +75,12 @@ THOI_GIAN_CHO_AI = config.getint("AI", "thoi_gian_cho")
 
 THU_MUC_ANH = THU_MUC_DU_AN / config.get("ANH", "thu_muc")
 THOI_GIAN_XAC_NHAN = config.getint("NGUONG", "thoi_gian_giay")
+THOI_GIAN_NGHIEM_TRONG = config.getint("NGUONG", "thoi_gian_nghiem_trong_giay", fallback=0)
+
+
+def thoi_gian_xac_nhan(muc):
+    """Số giây phải vượt ngưỡng liên tục trước khi báo, theo mức: nghiem_trong hoặc canh_bao."""
+    return THOI_GIAN_NGHIEM_TRONG if muc == "nghiem_trong" else THOI_GIAN_XAC_NHAN
 
 
 def _nguong(khoa):

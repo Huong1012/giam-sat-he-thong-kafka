@@ -8,7 +8,7 @@ from datetime import datetime
 from prometheus_client import Gauge  # type: ignore
 
 from ai_tom_tat import tom_tat
-from common.config import DOI_TOI, MAT_DU_LIEU_GIAY, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_ANH, THU_MUC_DU_AN
+from common.config import DOI_TOI, MAT_DU_LIEU_GIAY, NGUONG_CANH_BAO, THU_MUC_ANH, THU_MUC_DU_AN, thoi_gian_xac_nhan
 from common.logger import configure_logger
 from gui_tin import gui_discord, gui_telegram
 from thu_thap import lay_du_lieu
@@ -71,7 +71,10 @@ def dong_nguong(loai, muc):
     don_vi = DON_VI.get(khoa, "%")
     so = f"{nguong:g}".replace(".", ",")
     huong = "dưới" if khoa == "PIN_YEU" else "trên"
-    return f"Ngưỡng: {huong} {so}{don_vi}, kéo dài liên tục {THOI_GIAN_XAC_NHAN} giây"
+    cho = thoi_gian_xac_nhan(muc)
+    if cho <= 0:
+        return f"Ngưỡng: {huong} {so}{don_vi}, báo ngay khi vượt"
+    return f"Ngưỡng: {huong} {so}{don_vi}, kéo dài liên tục {cho} giây"
 
 
 def nhan_dinh_du_phong(canh_bao, du_lieu):
@@ -210,7 +213,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
         try:
             ghi_do_tre([
                 thoi_gian, host, loai, muc, f"{max(cho, 0):.1f}", f"{t_so_lieu:.1f}", f"{t_ai:.1f}", f"{t_ve:.1f}",
-                f"{t_gui:.1f}", f"{tong_tu_mau:.1f}", f"{tong_tu_mau + THOI_GIAN_XAC_NHAN:.1f}",
+                f"{t_gui:.1f}", f"{tong_tu_mau:.1f}", f"{tong_tu_mau + thoi_gian_xac_nhan(muc):.1f}",
             ])
         except OSError as loi:
             logger.error(f"Không ghi được benchmark.csv: {loi}")

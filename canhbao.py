@@ -5,9 +5,9 @@ from datetime import datetime
 from confluent_kafka import Consumer  # type: ignore
 from prometheus_client import start_http_server  # type: ignore
 
-from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO, ten_hien_thi
+from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_NGHIEM_TRONG, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO, thoi_gian_xac_nhan, ten_hien_thi
 from common.logger import configure_logger
-from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
+from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, bao_ngay, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
 from xu_ly import xu_ly_canh_bao
 
 logger = configure_logger("canhbao")
@@ -65,7 +65,8 @@ def main():
     consumer = Consumer(CANHBAO_KAFKA_CONF)
     consumer.subscribe([TOPIC_CANH_BAO])
     logger.info(
-        f"Chương trình gửi cảnh báo đang chạy, xác nhận vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây, "
+        f"Chương trình gửi cảnh báo đang chạy, mức cảnh báo xác nhận vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây, "
+        f"mức nghiêm trọng xác nhận {THOI_GIAN_NGHIEM_TRONG} giây, "
         "nhấn Ctrl+C để dừng"
     )
 
@@ -100,7 +101,8 @@ def main():
             # Đã gửi mức cao nhất gần đây thì bỏ qua ngay, không cần hỏi Prometheus
             if bay_gio - lan_gui_cuoi.get((host, loai, MUC_NGHIEM_TRONG), 0) < khoang_nghi(loai, MUC_NGHIEM_TRONG):
                 continue
-            if bay_gio - lan_kiem_cuoi.get((host, loai), 0) < GIAN_CACH_KIEM:
+            # Mẫu vượt ngưỡng nghiêm trọng thì báo ngay, không bị giãn cách kiểm tra làm chậm
+            if not bao_ngay(loai, gia_tri) and bay_gio - lan_kiem_cuoi.get((host, loai), 0) < GIAN_CACH_KIEM:
                 continue
             lan_kiem_cuoi[(host, loai)] = bay_gio
 
@@ -130,7 +132,7 @@ def main():
                         if bay_gio - da_bao_loai_bo.get((host, loai), 0) > 60:
                             da_bao_loai_bo[(host, loai)] = bay_gio
                             logger.info(
-                                f"Chưa đủ {THOI_GIAN_XAC_NHAN} giây vượt ngưỡng, chưa báo {loai} của {host}"
+                                f"Chưa đủ {THOI_GIAN_XAC_NHAN} giây vượt ngưỡng cảnh báo, chưa báo {loai} của {host}"
                             )
                         continue
                     muc, gia_tri_cua_so = ket_qua
@@ -143,8 +145,10 @@ def main():
                     continue
                 # Dùng giờ của máy chủ giám sát, vì giờ trên mẫu là giờ máy gửi và có thể lệch so với Prometheus
                 thoi_gian = datetime.fromtimestamp(time.time()).strftime("%Y-%m-%d %H:%M:%S")
+                # Mất dữ liệu và khởi động lại do watchdog đếm, không qua bước xác nhận bằng Prometheus
+                cho_log = 0 if loai in ("MAT_DU_LIEU", "KHOI_DONG_LAI") else thoi_gian_xac_nhan(muc)
                 logger.info(
-                    f"Xác nhận {loai} của {host}, mức {muc}, vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây"
+                    f"Xác nhận {loai} của {host}, mức {muc}, vượt ngưỡng liên tục {cho_log} giây"
                 )
                 if xu_ly_canh_bao(host, loai_gui, gia_tri_mau, thoi_gian, muc=muc, dia=dia):
                     lan_gui_cuoi[(host, loai, muc)] = time.time()

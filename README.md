@@ -19,7 +19,7 @@
 
 ## 2. Các loại cảnh báo
 
-Mỗi loại có hai mức. Chỉ gửi khi giá trị vượt ngưỡng liên tục trong `thoi_gian_giay` giây, mặc định 30 giây. Mức nghiêm trọng được xét trước.
+Mỗi loại có hai mức. Mức nghiêm trọng được xét trước và báo ngay khi một mẫu vượt ngưỡng, vì cần biết sớm nhất có thể. Mức cảnh báo chỉ gửi khi giá trị vượt ngưỡng liên tục trong `thoi_gian_giay` giây, mặc định 30 giây, để lọc đỉnh tải thoáng qua.
 
 | Loại | Mức cảnh báo | Mức nghiêm trọng | Giá trị trong tin nhắn |
 | --- | --- | --- | --- |
@@ -167,7 +167,8 @@ Dashboard gồm bảng tình trạng từng máy, các biểu đồ CPU, RAM, �
 
 Tệp `config.ini` chứa các tham số chính.
 
-- `NGUONG thoi_gian_giay`: thời gian vượt ngưỡng liên tục trước khi báo, mặc định 30 giây. Đặt 0 để báo ngay như cách cũ.
+- `NGUONG thoi_gian_giay`: thời gian vượt ngưỡng liên tục trước khi báo mức cảnh báo, mặc định 30 giây. Đặt 0 để báo ngay.
+- `NGUONG thoi_gian_nghiem_trong_giay`: thời gian vượt ngưỡng liên tục trước khi báo mức nghiêm trọng, mặc định 0 là báo ngay khi một mẫu vượt ngưỡng.
 - `NGUONG cpu_canh_bao`, `cpu_nghiem_trong` và các khóa tương tự cho `ram`, `dia`, `swap`, `pin`, `rot`, `dia_io`, `mang`, `loi`: hai mức ngưỡng của từng loại.
 - `KHOANG_NGHI`: khoảng nghỉ riêng theo loại và mức, ví dụ `dia_canh_bao = 86400`, `cpu_canh_bao = 900`. Loại nào không khai báo dùng `CANHBAO khoang_nghi`, mặc định 300 giây.
 - `PRODUCER chu_ky`: chu kỳ gửi số liệu, mặc định 2 giây.
@@ -217,7 +218,7 @@ python stresscpu.py
 python stressram.py
 ```
 
-Thử cảnh báo giả: tạo tải CPU dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng" và không có tin nhắn. Tạo tải trên 40 giây thì có tin nhắn.
+Thử cảnh báo giả: tạo tải CPU ở mức 80 đến 90% dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng cảnh báo" và không có tin nhắn. Giữ trên 40 giây thì có tin nhắn mức cảnh báo. Tải trên 90% thì có tin mức nghiêm trọng ngay sau mẫu đầu tiên vượt ngưỡng.
 
 Thử cảnh báo mất dữ liệu: để `watchdog.py` và `canhbao.py` chạy, tắt `producer.py` hơn 15 giây.
 
@@ -245,7 +246,8 @@ timeout 70 python3 -c "while True: pass"
 
 ## 9. Hạn chế
 
-- Cảnh báo được gửi sau khoảng thời gian xác nhận, mặc định 30 giây, cộng thêm thời gian xử lý của trí tuệ nhân tạo, vẽ ảnh và gửi tin. Số đo nằm trong `benchmark.csv`.
+- Tin mức cảnh báo được gửi sau khoảng thời gian xác nhận, mặc định 30 giây, cộng thêm thời gian xử lý của trí tuệ nhân tạo, vẽ ảnh và gửi tin. Mức nghiêm trọng không chờ xác nhận. Số đo nằm trong `benchmark.csv`.
+- Vì mức nghiêm trọng không xác nhận, một mẫu đọc ghi ổ đĩa hay mạng tăng vọt ngắn vẫn có thể gây cảnh báo nghiêm trọng nếu vượt ngưỡng 100 hoặc 50 MB/giây.
 - Mỗi cảnh báo được xử lý lần lượt, nên khi nhiều sự cố xảy ra cùng lúc, các cảnh báo sau phải chờ. Chưa đo trường hợp nhiều máy cùng gặp sự cố.
 - Ngưỡng thô trong ksqlDB là hằng số, phải giữ thấp hơn mức cảnh báo.
 - Mới thử trên một nút Kafka và ba máy, một máy thật và hai máy ảo.
@@ -262,18 +264,18 @@ Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, c
 
 | Loại sự cố | Số lần đo | Trung bình | Độ lệch chuẩn |
 | --- | --- | --- | --- |
-| CPU cao | 1 | 16,2 giây | 0 |
-| RAM cao | 10 | 14,6 giây | 2,5 |
-| Swap cao | 3 | 15,3 giây | 4,3 |
-| Pin yếu | 2 | 14,3 giây | 3,1 |
-| Ổ đĩa đọc ghi | 4 | 13,8 giây | 1,4 |
-| Mạng tải cao | 3 | 13,2 giây | 0,4 |
-| Lỗi card mạng | 2 | 12,4 giây | 0,2 |
-| Khởi động lại | 4 | 13,5 giây | 0,6 |
-| Mất dữ liệu | 8 | 14,6 giây | 1,8 |
-| Tất cả | 37 | 14,2 giây | 2,1 |
+| CPU cao | 2 | 16,5 giây | 0,4 |
+| RAM cao | 13 | 14,3 giây | 2,2 |
+| Swap cao | 4 | 15,8 giây | 3,6 |
+| Pin yếu | 3 | 15,2 giây | 2,7 |
+| Ổ đĩa đọc ghi | 5 | 13,9 giây | 1,2 |
+| Mạng tải cao | 4 | 15,0 giây | 3,4 |
+| Lỗi card mạng | 3 | 14,7 giây | 3,9 |
+| Khởi động lại | 5 | 13,5 giây | 0,5 |
+| Mất dữ liệu | 11 | 15,4 giây | 2,5 |
+| Tất cả | 50 | 14,8 giây | 2,4 |
 
-Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,3 giây, vẽ ảnh 1,3 giây và gửi tin 2,4 giây, tổng cộng khoảng 14 giây.
+Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,8 giây, vẽ ảnh 1,3 giây và gửi tin 2,5 giây, tổng cộng khoảng 15 giây. Mức nghiêm trọng không chờ xác nhận nên tin đến sau khoảng 17 giây kể từ mẫu vượt ngưỡng, đo trên ba lần chạy sau khi đặt quy tắc báo ngay. Mức cảnh báo cộng thêm 30 giây xác nhận nên tin đến sau khoảng 45 giây.
 
 ## 11. Dừng hệ thống
 

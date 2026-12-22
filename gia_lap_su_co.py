@@ -1,12 +1,13 @@
 """Giả lập một máy gặp sự cố để thử trọn luồng cảnh báo qua Kafka, ksqlDB, Prometheus, AI và Telegram.
 Số liệu lấy thật từ máy này, chỉ ghi đè chỉ số của sự cố cần thử, gửi dưới tên máy riêng để không lẫn với máy thật.
 Cách dùng: python gia_lap_su_co.py LOẠI [số giây, mặc định 100] [tên máy, mặc định vm-gia-lap]
-LOẠI là một trong: swap, pin, dia_io, mang, loi_mang, khoi_dong_lai
+LOẠI là một trong: swap, pin, dia_io, mang, loi_mang, khoi_dong_lai, dinh_cpu
 - swap: vùng nhớ tráo đổi 85%, mức nghiêm trọng
 - pin: pin 15% và không cắm sạc, mức nghiêm trọng
 - dia_io: đọc cộng ghi ổ đĩa 80 MB/giây, mức cảnh báo
 - mang: gửi cộng nhận 30 MB/giây, mức cảnh báo
 - loi_mang: 3 lỗi card mạng mỗi giây, mức cảnh báo
+- dinh_cpu: CPU 85% (mức cảnh báo) trong 20 giây đầu rồi về bình thường, để thử đỉnh tải ngắn không được báo
 - khoi_dong_lai: nửa thời gian đầu báo thời gian chạy bình thường, sau đó đặt lại về 5 giây như máy vừa khởi động
 Sau khi dừng, watchdog sẽ báo mất dữ liệu của máy giả lập này, đó là đúng hành vi."""
 import json
@@ -37,12 +38,14 @@ def ghi_de(loai, so_lieu, da_troi):
         so_lieu["net_nhan"] = 15360.0
     elif loai == "loi_mang":
         so_lieu["net_loi"] = {**(so_lieu.get("net_loi") or {}), "loi_vao": 3.0, "loi_ra": 0.0}
+    elif loai == "dinh_cpu":
+        so_lieu["cpu"] = 85.0 if da_troi < 20 else 10.0
     elif loai == "khoi_dong_lai":
         # Thời gian chạy tăng đều, đến nửa chặng thì rơi về gần 0 như máy vừa khởi động lại
         so_lieu["thoi_gian_chay"] = THOI_GIAN_CHAY_GOC() if da_troi < tong_giay / 2 else int(5 + da_troi - tong_giay / 2)
 
 
-if len(sys.argv) < 2 or sys.argv[1] not in ("swap", "pin", "dia_io", "mang", "loi_mang", "khoi_dong_lai"):
+if len(sys.argv) < 2 or sys.argv[1] not in ("swap", "pin", "dia_io", "mang", "loi_mang", "khoi_dong_lai", "dinh_cpu"):
     sys.exit(__doc__)
 LOAI = sys.argv[1]
 tong_giay = float(sys.argv[2]) if len(sys.argv) > 2 else 100
