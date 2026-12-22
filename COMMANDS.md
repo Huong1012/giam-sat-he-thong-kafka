@@ -66,7 +66,7 @@ docker compose cp ksql_luat.sql ksqldb-cli:/tmp/ksql_luat.sql
 docker compose exec ksqldb-cli ksql http://ksqldb-server:8088 --file /tmp/ksql_luat.sql
 ```
 
-Cuối kết quả phải có 7 truy vấn `RUNNING`.
+Cuối kết quả phải có 9 truy vấn `RUNNING`.
 
 Vào ksqlDB CLI để kiểm tra:
 
@@ -94,7 +94,7 @@ python watchdog.py
 - `consumer.py` mở chỉ số cổng 8000 cho Prometheus.
 - `producer.py` gửi số liệu của máy này.
 - `canhbao.py` xác nhận và gửi cảnh báo.
-- `watchdog.py` báo khi một máy ngừng gửi.
+- `watchdog.py` báo khi một máy ngừng gửi hoặc vừa khởi động lại.
 
 Nếu chưa kích hoạt môi trường ảo, thay `python` bằng `.\myenv\Scripts\python.exe`.
 

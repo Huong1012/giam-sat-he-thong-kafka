@@ -13,7 +13,7 @@
 - Mỗi loại cảnh báo có hai mức, cảnh báo và nghiêm trọng. Ngưỡng và thời gian xác nhận nằm trong `config.ini`, đổi được mà không sửa mã.
 - Nhờ trí tuệ nhân tạo Gemini nhận định mức độ nghiêm trọng, nguyên nhân có thể và đề xuất xử lý.
 - Vẽ ảnh cảnh báo gồm các biểu đồ quanh thời điểm sự cố, gửi qua Telegram và Discord. Tin đi kèm ảnh nêu mức độ, tên máy, giá trị đo, ngưỡng đã vượt, thời gian kéo dài và phần nhận định của trí tuệ nhân tạo.
-- Chương trình canh gác phát hiện máy ngừng gửi số liệu.
+- Chương trình canh gác phát hiện máy ngừng gửi số liệu và máy vừa khởi động lại.
 - Ghi thời gian từng bước vào `benchmark.csv` để đo độ trễ từ lúc xác nhận sự cố đến lúc gửi tin.
 - Dashboard đánh dấu thời điểm gửi cảnh báo trên biểu đồ và hiển thị độ trễ của cảnh báo gần nhất.
 
@@ -51,7 +51,7 @@ Số liệu đi theo hai nhánh sau khi vào Kafka.
 
 Ngưỡng thô trong ksqlDB phải thấp hơn hoặc bằng mức cảnh báo trong `config.ini`, để không bỏ sót ứng viên. Ứng viên nằm trong Kafka quá 30 giây bị bỏ qua.
 
-ksqlDB chỉ phản ứng khi có bản ghi đến nên không tự phát hiện được việc máy ngừng gửi. Việc này do `watchdog.py` đảm nhiệm.
+ksqlDB chỉ phản ứng khi có bản ghi đến nên không tự phát hiện được việc máy ngừng gửi, cũng không thấy máy vừa khởi động lại khi nó gửi lại ngay. Hai việc này do `watchdog.py` đảm nhiệm: chương trình hỏi Prometheus về tuổi số liệu và thời gian chạy của từng máy, rồi đẩy `MAT_DU_LIEU` hoặc `KHOI_DONG_LAI` vào chủ đề `canh-bao`.
 
 Các máy khác gửi số liệu vào Kafka qua cổng 9094 của máy chủ giám sát. Với máy ảo VirtualBox, máy ảo dùng thêm card mạng Host-only để kết nối tới địa chỉ 192.168.56.1.
 
@@ -69,7 +69,7 @@ DATN/
 ├── ai_tom_tat.py          Tạo câu lệnh gửi Gemini và nhận nhận định
 ├── ve_anh.py              Vẽ ảnh cảnh báo bằng matplotlib
 ├── gui_tin.py             Gửi ảnh qua Telegram và Discord
-├── watchdog.py            Phát hiện máy ngừng gửi số liệu
+├── watchdog.py            Phát hiện máy ngừng gửi số liệu hoặc khởi động lại
 ├── canhbao_thu.py         Chạy thử một loại cảnh báo
 ├── stresscpu.py           Tạo tải giả cho CPU
 ├── stressram.py           Tạo tải giả cho RAM
@@ -140,7 +140,7 @@ docker compose cp ksql_luat.sql ksqldb-cli:/tmp/ksql_luat.sql
 docker compose exec ksqldb-cli ksql http://ksqldb-server:8088 --file /tmp/ksql_luat.sql
 ```
 
-Cuối kết quả phải liệt kê 7 truy vấn ở trạng thái `RUNNING`. Kiểm tra lại sau này bằng `SHOW QUERIES;` trong ksqlDB CLI.
+Cuối kết quả phải liệt kê 9 truy vấn ở trạng thái `RUNNING`, mỗi truy vấn ứng với một loại sự cố do ksqlDB lọc. Kiểm tra lại sau này bằng `SHOW QUERIES;` trong ksqlDB CLI.
 
 Tệp này xóa và tạo lại luồng `canh_bao`, nên chạy lại bao nhiêu lần cũng được. Khi chạy `docker compose down` rồi `up` lại thì các luồng trong ksqlDB bị mất, cần chạy lại hai lệnh trên.
 
@@ -253,20 +253,27 @@ timeout 70 python3 -c "while True: pass"
 - Ngưỡng 80% và 90% là giá trị khởi điểm theo thông lệ, chưa suy ra từ số liệu đo nhiều tuần.
 - Máy ngừng gửi số liệu vẫn hiện trên dashboard với giá trị cuối cùng cho đến khi chạy lại `consumer.py`, cột cập nhật cách đây cho biết máy đã im lặng.
 - Đồng hồ giữa các máy có thể lệch nên thời điểm cảnh báo lấy theo giờ của máy chủ giám sát.
+- Ứng viên cảnh báo cũ hơn 30 giây theo dấu thời gian do máy gửi đặt bị bỏ. Máy có đồng hồ chậm hơn 30 giây sẽ không có cảnh báo dù số liệu vẫn lên dashboard, cần đồng bộ giờ bằng NTP.
 - Số liệu và tên tiến trình được gửi tới dịch vụ Gemini của Google khi có cảnh báo.
 
 ## 10. Kết quả đo độ trễ
 
-Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
+Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận, đo với cấu hình hiện tại. Mẫu gồm cả sự cố thật và số liệu giả lập, đã bỏ các cảnh báo báo nhầm. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
 
 | Loại sự cố | Số lần đo | Trung bình | Độ lệch chuẩn |
 | --- | --- | --- | --- |
-| CPU cao | 16 | 22,9 giây | 1,0 |
-| RAM cao | 22 | 22,9 giây | 1,0 |
-| Ổ đĩa đầy | 8 | 23,8 giây | 1,9 |
-| Mất dữ liệu | 5 | 22,2 giây | 0,6 |
+| CPU cao | 1 | 16,2 giây | 0 |
+| RAM cao | 10 | 14,6 giây | 2,5 |
+| Swap cao | 3 | 15,3 giây | 4,3 |
+| Pin yếu | 2 | 14,3 giây | 3,1 |
+| Ổ đĩa đọc ghi | 4 | 13,8 giây | 1,4 |
+| Mạng tải cao | 3 | 13,2 giây | 0,4 |
+| Lỗi card mạng | 2 | 12,4 giây | 0,2 |
+| Khởi động lại | 4 | 13,5 giây | 0,6 |
+| Mất dữ liệu | 8 | 14,6 giây | 1,8 |
+| Tất cả | 37 | 14,2 giây | 2,1 |
 
-Phần lớn thời gian là chờ số liệu sau sự cố đến Prometheus, khoảng 14 giây, và gửi tin, khoảng 4 đến 5 giây. Trí tuệ nhân tạo và vẽ ảnh, mỗi bước mất khoảng 1 đến 2 giây.
+Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,3 giây, vẽ ảnh 1,3 giây và gửi tin 2,4 giây, tổng cộng khoảng 14 giây.
 
 ## 11. Dừng hệ thống
 
