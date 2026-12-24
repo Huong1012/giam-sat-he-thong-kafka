@@ -74,7 +74,10 @@ DATN/
 ├── stresscpu.py           Tạo tải giả cho CPU
 ├── stressram.py           Tạo tải giả cho RAM
 ├── gia_lap_goi_rot.py     Giả lập máy rớt gói tin ở mức số liệu
+├── gay_loi_mang_that.py   Tạo gói rớt và lỗi card mạng thật trên máy Linux, cần sudo
 ├── gia_lap_su_co.py       Giả lập swap cao, pin yếu, đĩa, mạng, lỗi mạng, khởi động lại
+├── kiem_thu_tat_ca.py     Nạp lại luật ksqlDB rồi chạy lần lượt các kịch bản giả lập
+├── tai_gia_may_ao.py      Tạo tải CPU và RAM dao động trên máy ảo để các máy có số liệu khác nhau
 ├── chay_tat_ca.bat        Mở các chương trình Python trên Windows
 ├── COMMANDS.md            Tổng hợp các lệnh hay dùng
 ├── telegram_thu.py        Kiểm tra bot Telegram
@@ -194,7 +197,14 @@ python canhbao_thu.py LOI_MANG
 python canhbao_thu.py KHOI_DONG_LAI
 ```
 
-Giả lập máy rớt gói tin. Kernel của máy ảo không tạo được gói rớt thật nên kịch bản này gửi số liệu rớt 12 gói mỗi giây vào Kafka dưới tên máy chỉ định, các bước phía sau chạy thật. Tham số gồm số giây, số gói rớt mỗi giây và tên máy, tên máy mặc định là `vm-gia-lap`.
+Tạo gói rớt và lỗi card mạng thật trên máy Linux, chạy trong máy ảo với quyền root. Chương trình không sửa số liệu mà làm cho nhân tự đếm: gói rớt từ một card mạng ảo kiểu tun nhận gói sai định dạng, lỗi từ một đường hầm ipip gửi tới địa chỉ không có đường đi. Tham số gồm loại, số giây và số gói mỗi giây. Cuối lần chạy chương trình in bộ đếm của nhân tăng bao nhiêu, rồi tự xóa card ảo.
+
+```bash
+sudo python3 gay_loi_mang_that.py goi_rot 100
+sudo python3 gay_loi_mang_that.py loi_mang 100
+```
+
+Giả lập máy rớt gói tin ở mức số liệu, khi không có máy Linux để gây sự cố thật. Kịch bản gửi số liệu rớt 12 gói mỗi giây vào Kafka dưới tên máy chỉ định, các bước phía sau chạy thật. Tham số gồm số giây, số gói rớt mỗi giây và tên máy, tên máy mặc định là `vm-gia-lap`.
 
 ```powershell
 python gia_lap_goi_rot.py 100 12 vm-db
@@ -211,12 +221,15 @@ python gia_lap_su_co.py loi_mang 100
 python gia_lap_su_co.py khoi_dong_lai 100
 ```
 
-Tạo sự cố thật bằng tải giả trên máy thật.
+Tạo sự cố thật bằng tải giả trên máy thật. Trên máy ảo, `tai_gia_may_ao.py` tạo tải CPU dao động và giữ cố định một lượng RAM, giới hạn dưới 50% CPU để không tự gây cảnh báo.
 
 ```powershell
 python stresscpu.py
 python stressram.py
+python kiem_thu_tat_ca.py
 ```
+
+Lệnh cuối chạy lần lượt sáu kịch bản giả lập, mỗi kịch bản 100 giây, nghỉ 45 giây giữa hai kịch bản.
 
 Thử cảnh báo giả: tạo tải CPU ở mức 80 đến 90% dưới 30 giây thì nhật ký `canhbao.py` ghi "Chưa đủ 30 giây vượt ngưỡng cảnh báo" và không có tin nhắn. Giữ trên 40 giây thì có tin nhắn mức cảnh báo. Tải trên 90% thì có tin mức nghiêm trọng ngay sau mẫu đầu tiên vượt ngưỡng.
 
@@ -251,7 +264,7 @@ timeout 70 python3 -c "while True: pass"
 - Mỗi cảnh báo được xử lý lần lượt, nên khi nhiều sự cố xảy ra cùng lúc, các cảnh báo sau phải chờ. Chưa đo trường hợp nhiều máy cùng gặp sự cố.
 - Ngưỡng thô trong ksqlDB là hằng số, phải giữ thấp hơn mức cảnh báo.
 - Mới thử trên một nút Kafka và ba máy, một máy thật và hai máy ảo.
-- Gói rớt thật chưa tạo được trên máy ảo, kịch bản này chỉ giả lập ở mức số liệu.
+- Gói rớt và lỗi card mạng được thử thật bằng `gay_loi_mang_that.py`, nhưng trên card mạng ảo do chương trình tạo, chưa thử với card vật lý rớt gói hoặc lỗi do phần cứng.
 - Ngưỡng 80% và 90% là giá trị khởi điểm theo thông lệ, chưa suy ra từ số liệu đo nhiều tuần.
 - Máy ngừng gửi số liệu vẫn hiện trên dashboard với giá trị cuối cùng cho đến khi chạy lại `consumer.py`, cột cập nhật cách đây cho biết máy đã im lặng.
 - Đồng hồ giữa các máy có thể lệch nên thời điểm cảnh báo lấy theo giờ của máy chủ giám sát.
@@ -260,22 +273,24 @@ timeout 70 python3 -c "while True: pass"
 
 ## 10. Kết quả đo độ trễ
 
-Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận, đo với cấu hình hiện tại. Mẫu gồm cả sự cố thật và số liệu giả lập, đã bỏ các cảnh báo báo nhầm. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
+Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận, đo với cấu hình hiện tại. Mẫu gồm cả sự cố thật và số liệu giả lập, đã bỏ các cảnh báo báo nhầm. Các mẫu chậm nhất là những lần Telegram hoặc Discord phản hồi chậm, kéo bước gửi lên hàng chục giây. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
 
 | Loại sự cố | Số lần đo | Trung bình | Độ lệch chuẩn |
 | --- | --- | --- | --- |
-| CPU cao | 2 | 16,5 giây | 0,4 |
-| RAM cao | 13 | 14,3 giây | 2,2 |
+| CPU cao | 5 | 20,6 giây | 12,1 |
+| RAM cao | 33 | 13,7 giây | 7,8 |
 | Swap cao | 4 | 15,8 giây | 3,6 |
-| Pin yếu | 3 | 15,2 giây | 2,7 |
+| Pin yếu | 6 | 25,2 giây | 11,4 |
+| Ổ đĩa đầy | 1 | 18,1 giây | 0 |
 | Ổ đĩa đọc ghi | 5 | 13,9 giây | 1,2 |
+| Mạng rớt gói | 1 | 14,9 giây | 0 |
 | Mạng tải cao | 4 | 15,0 giây | 3,4 |
-| Lỗi card mạng | 3 | 14,7 giây | 3,9 |
-| Khởi động lại | 5 | 13,5 giây | 0,5 |
-| Mất dữ liệu | 11 | 15,4 giây | 2,5 |
-| Tất cả | 50 | 14,8 giây | 2,4 |
+| Lỗi card mạng | 4 | 14,7 giây | 3,2 |
+| Khởi động lại | 9 | 17,0 giây | 12,9 |
+| Mất dữ liệu | 16 | 15,7 giây | 4,6 |
+| Tất cả | 88 | 15,9 giây | 8,1 |
 
-Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,8 giây, vẽ ảnh 1,3 giây và gửi tin 2,5 giây, tổng cộng khoảng 15 giây. Mức nghiêm trọng không chờ xác nhận nên tin đến sau khoảng 17 giây kể từ mẫu vượt ngưỡng, đo trên ba lần chạy sau khi đặt quy tắc báo ngay. Mức cảnh báo cộng thêm 30 giây xác nhận nên tin đến sau khoảng 45 giây.
+Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,7 giây, vẽ ảnh 1,3 giây và gửi tin 3,7 giây, tổng cộng khoảng 16 giây. Mức nghiêm trọng không chờ xác nhận nên tin đến sau khoảng 18 giây kể từ mẫu vượt ngưỡng, trung bình của 9 lần đo sau khi đặt quy tắc báo ngay, chậm nhất khoảng 42 giây. Mức cảnh báo cộng thêm 30 giây xác nhận nên tin đến sau khoảng 45 giây.
 
 ## 11. Dừng hệ thống
 

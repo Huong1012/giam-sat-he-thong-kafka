@@ -188,6 +188,13 @@ python canhbao_thu.py RAM_CAO nghiem_trong
 python canhbao_thu.py DIA_DAY canh_bao
 ```
 
+Tạo gói rớt và lỗi card mạng thật trên máy Linux, chạy trong máy ảo với quyền root. Nhân tự đếm nên số liệu là thật. Chương trình in bộ đếm tăng lên khi xong, và tự dọn card ảo:
+
+```bash
+sudo python3 gay_loi_mang_that.py goi_rot 100
+sudo python3 gay_loi_mang_that.py loi_mang 100
+```
+
 Giả lập máy rớt gói tin, tham số là số giây, số gói rớt mỗi giây và tên máy. Tên máy không có trong hệ thống thì sau khi dừng, `watchdog.py` sẽ báo mất dữ liệu của máy đó:
 
 ```powershell
@@ -203,6 +210,19 @@ python gia_lap_su_co.py dia_io 100
 python gia_lap_su_co.py mang 100
 python gia_lap_su_co.py loi_mang 100
 python gia_lap_su_co.py khoi_dong_lai 100
+```
+
+Chạy một lần cả sáu kịch bản trên, mỗi kịch bản 100 giây, nghỉ 45 giây giữa hai kịch bản. Chương trình tự nạp lại `ksql_luat.sql`:
+
+```powershell
+python kiem_thu_tat_ca.py
+```
+
+Trên máy ảo, tạo tải CPU dao động và giữ cố định một lượng RAM để mỗi máy có số liệu khác nhau. Mức CPU bị chặn dưới 50% nên tải này không tự gây cảnh báo. Ví dụ dưới đây đặt CPU từ 5% đến 40% trong chu kỳ 180 giây:
+
+```bash
+python3 tai_gia_may_ao.py --cpu-nen 0.05 --cpu-dinh 0.40 --chu-ky 180
+python3 tai_gia_may_ao.py --cpu-nen 0.15 --cpu-dinh 0.15 --ram-mb 250
 ```
 
 Thử lại một cảnh báo đang trong thời gian nghỉ: tắt `canhbao.py`, xóa tệp trạng thái rồi chạy lại:
