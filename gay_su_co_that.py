@@ -183,7 +183,7 @@ def chay_rieng(*lenh):
 
 
 def tat_ca():
-    la_root = os.geteuid() == 0
+    la_root = getattr(os, "geteuid")() == 0
     thu_muc = os.path.dirname(os.path.abspath(__file__))
     tam_swap = False
     if la_root and meminfo()["SwapTotal"] == 0:

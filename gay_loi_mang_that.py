@@ -44,7 +44,8 @@ def chay(lenh, bo_qua_loi=False):
 
 def goi_rot(tong_giay, toc_do):
     fd = os.open("/dev/net/tun", os.O_RDWR)
-    fcntl.ioctl(fd, TUNSETIFF, struct.pack("16sH", b"rot0", IFF_TUN | IFF_NO_PI))
+    # fcntl và geteuid chỉ có trên Linux, gọi qua getattr để trình kiểm tra trên Windows không báo lỗi
+    getattr(fcntl, "ioctl")(fd, TUNSETIFF, struct.pack("16sH", b"rot0", IFF_TUN | IFF_NO_PI))
     chay(["ip", "link", "set", "rot0", "up"])
     # Byte đầu bằng 0 nên phiên bản IP là 0, không phải 4 hay 6, nhân đếm là gói rớt
     goi = bytes(40)
@@ -95,7 +96,7 @@ def don_dep():
 
 if len(sys.argv) < 2 or sys.argv[1] not in MACDINH:
     sys.exit(__doc__)
-if os.geteuid() != 0:
+if getattr(os, "geteuid")() != 0:
     sys.exit("Cần chạy bằng sudo")
 loai = sys.argv[1]
 tong_giay = float(sys.argv[2]) if len(sys.argv) > 2 else 100
