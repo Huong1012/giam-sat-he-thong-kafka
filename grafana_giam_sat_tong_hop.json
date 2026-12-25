@@ -594,6 +594,24 @@
           "expr": "system_cpu_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"canh_bao\"}",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"nghiem_trong\"}",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -603,7 +621,7 @@
             "lineWidth": 2,
             "fillOpacity": 10,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "off"
             }
           },
           "min": 0,
@@ -668,6 +686,82 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               }
             ]
@@ -707,6 +801,24 @@
           "expr": "system_memory_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"RAM_CAO\",muc=\"canh_bao\"}",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"RAM_CAO\",muc=\"nghiem_trong\"}",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -716,7 +828,7 @@
             "lineWidth": 2,
             "fillOpacity": 10,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "off"
             }
           },
           "min": 0,
@@ -781,6 +893,82 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               }
             ]
@@ -908,11 +1096,33 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_cpu_core_percent{host=~\"$host\",host!=\"vm-gia-lap\"}",
+          "expr": "system_cpu_core_percent{host=~\"$host\",host!=\"vm-gia-lap\"} < on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"canh_bao\"}",
           "legendFormat": "{{host}} · luồng {{core}}",
           "instant": true,
           "range": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(system_cpu_core_percent{host=~\"$host\",host!=\"vm-gia-lap\"} >= on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"canh_bao\"}) < on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"nghiem_trong\"}",
+          "legendFormat": "{{host}} · luồng {{core}}",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_cpu_core_percent{host=~\"$host\",host!=\"vm-gia-lap\"} >= on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"CPU_CAO\",muc=\"nghiem_trong\"}",
+          "legendFormat": "{{host}} · luồng {{core}}",
+          "instant": true,
+          "range": false,
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -941,7 +1151,53 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "orientation": "horizontal",
@@ -997,11 +1253,33 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"}",
+          "expr": "system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"} < on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"DIA_DAY\",muc=\"canh_bao\"}",
           "legendFormat": "{{host}} - {{disk}}",
           "instant": true,
           "range": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "(system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"} >= on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"DIA_DAY\",muc=\"canh_bao\"}) < on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"DIA_DAY\",muc=\"nghiem_trong\"}",
+          "legendFormat": "{{host}} - {{disk}}",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_disk_percent{host=~\"$host\",host!=\"vm-gia-lap\",disk!~\"/dev/loop.*\"} >= on(host) group_left system_alert_threshold{host=~\"$host\",loai=\"DIA_DAY\",muc=\"nghiem_trong\"}",
+          "legendFormat": "{{host}} - {{disk}}",
+          "instant": true,
+          "range": false,
+          "refId": "C"
         }
       ],
       "fieldConfig": {
@@ -1030,7 +1308,53 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "orientation": "horizontal",
@@ -1079,6 +1403,33 @@
           "expr": "system_disk_write_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Ghi",
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (system_disk_read_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}) + sum by (host) (system_disk_write_kbps{host=~\"$host\",host!=\"vm-gia-lap\"})",
+          "legendFormat": "{{host}} - Tổng",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"DIA_IO_CAO\",muc=\"canh_bao\"} * 1024",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"DIA_IO_CAO\",muc=\"nghiem_trong\"} * 1024",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "E"
         }
       ],
       "fieldConfig": {
@@ -1149,6 +1500,82 @@
                     10,
                     10
                   ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               }
             ]
@@ -1213,6 +1640,33 @@
           "expr": "system_network_recv_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}",
           "legendFormat": "{{host}} - Nhận",
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (system_network_sent_kbps{host=~\"$host\",host!=\"vm-gia-lap\"}) + sum by (host) (system_network_recv_kbps{host=~\"$host\",host!=\"vm-gia-lap\"})",
+          "legendFormat": "{{host}} - Tổng",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"MANG_CAO\",muc=\"canh_bao\"} * 1024",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"MANG_CAO\",muc=\"nghiem_trong\"} * 1024",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "E"
         }
       ],
       "fieldConfig": {
@@ -1286,6 +1740,82 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "E"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
           }
         ]
       },
@@ -1322,6 +1852,33 @@
           "expr": "label_replace(label_replace(system_network_errors_per_second{host=~\"$host\",host!=\"vm-gia-lap\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
           "legendFormat": "{{host}} - Lỗi {{huong}}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (system_network_errors_per_second{host=~\"$host\",host!=\"vm-gia-lap\"})",
+          "legendFormat": "{{host}} - Tổng",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"LOI_MANG\",muc=\"canh_bao\"}",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"LOI_MANG\",muc=\"nghiem_trong\"}",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "D"
         }
       ],
       "fieldConfig": {
@@ -1392,6 +1949,82 @@
                     10,
                     10
                   ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               }
             ]
@@ -1431,6 +2064,33 @@
           "expr": "label_replace(label_replace(system_network_drops_per_second{host=~\"$host\",host!=\"vm-gia-lap\"}, \"huong\", \"vào\", \"huong\", \"vao\"), \"huong\", \"ra\", \"huong\", \"ra\")",
           "legendFormat": "{{host}} - Rớt {{huong}}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (host) (system_network_drops_per_second{host=~\"$host\",host!=\"vm-gia-lap\"})",
+          "legendFormat": "{{host}} - Tổng",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"GOI_ROT\",muc=\"canh_bao\"}",
+          "legendFormat": "Ngưỡng cảnh báo · {{host}}",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "system_alert_threshold{host=~\"$host\",loai=\"GOI_ROT\",muc=\"nghiem_trong\"}",
+          "legendFormat": "Ngưỡng nghiêm trọng · {{host}}",
+          "refId": "D"
         }
       ],
       "fieldConfig": {
@@ -1501,6 +2161,82 @@
                     10,
                     10
                   ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    2,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               }
             ]

@@ -5,8 +5,9 @@ from datetime import datetime
 from confluent_kafka import Consumer  # type: ignore
 from prometheus_client import Gauge, start_http_server  # type: ignore
 
-from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU, ten_hien_thi
+from common.config import CONG_METRICS, CONSUMER_KAFKA_CONF, TOPIC_SO_LIEU, nguong, ten_hien_thi
 from common.logger import configure_logger
+from common.nguong import KHOA
 
 GIAY_IN_TOM_TAT = 10  # màn hình in tóm tắt số liệu mới nhất mỗi 10 giây
 GIAY_XOA_MAY_IM = 300  # máy im lặng quá 300 giây thì gỡ khỏi số liệu hiển thị
@@ -71,6 +72,11 @@ disk_dung_gb = GaugeTheoMay("system_disk_used_gb", "Dung lượng ổ đĩa đã
 disk_trong_gb = GaugeTheoMay("system_disk_free_gb", "Dung lượng ổ đĩa còn trống, GB", ["host", "disk"])
 disk_tong_gb = GaugeTheoMay("system_disk_total_gb", "Tổng dung lượng ổ đĩa, GB", ["host", "disk"])
 _nhan_top: dict = {}
+nguong_may = GaugeTheoMay(
+    "system_alert_threshold",
+    "Ngưỡng cảnh báo đang áp dụng cho từng máy, theo loại và mức",
+    ["host", "loai", "muc"],
+)
 cap_nhat = GaugeTheoMay(
     "system_last_update_timestamp_seconds",
     "Thời điểm nhận bản ghi gần nhất, tính bằng giây",
@@ -132,8 +138,17 @@ def cap_nhat_mo_rong(host, b):
         cap_nhat_top(top_ram, host, "ram", b["top_ram"], "ram_mb")
 
 
+def cap_nhat_nguong(host):
+    """Mở ngưỡng của máy ra Prometheus để bảng điều khiển vẽ đúng vạch ngưỡng của từng máy."""
+    for loai in KHOA:
+        canh_bao, nghiem_trong = nguong(loai, host)
+        nguong_may.labels(host, loai, "canh_bao").set(canh_bao)
+        nguong_may.labels(host, loai, "nghiem_trong").set(nghiem_trong)
+
+
 def cap_nhat_chi_so(ban_ghi):
     host = ten_hien_thi(ban_ghi["host"])
+    cap_nhat_nguong(host)
     cpu.labels(host).set(ban_ghi["cpu"])
     for i, gia_tri in enumerate(ban_ghi["cpu_tung_luong"]):
         cpu_core.labels(host, f"{i + 1:02d}").set(gia_tri)
