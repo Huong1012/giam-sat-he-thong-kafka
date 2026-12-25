@@ -6,7 +6,7 @@ import sys
 import time
 from datetime import datetime
 
-from common.config import NGUONG_CANH_BAO, TEN_MAY
+from common.config import NGUONG_CANH_BAO, TEN_MAY, nguong
 from thu_thap import lay_du_lieu
 from xu_ly import xu_ly_canh_bao
 
@@ -38,7 +38,7 @@ if muc is None:
     # Không chỉ định mức thì chọn theo giá trị so với ngưỡng, để ngưỡng ghi trong tin khớp với số liệu
     khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
     if khoa in NGUONG_CANH_BAO:
-        nguong_cb, nguong_nt = NGUONG_CANH_BAO[khoa]
+        nguong_cb, nguong_nt = nguong(khoa, TEN_MAY)
         muc = "nghiem_trong" if (gia_tri <= nguong_nt if khoa == "PIN_YEU" else gia_tri >= nguong_nt) else "canh_bao"
     else:
         muc = "nghiem_trong"

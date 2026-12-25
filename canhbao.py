@@ -1,11 +1,12 @@
 import json
 import time
+from collections import deque
 from datetime import datetime
 
-from confluent_kafka import Consumer  # type: ignore
+from confluent_kafka import OFFSET_END, Consumer  # type: ignore
 from prometheus_client import start_http_server  # type: ignore
 
-from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, NGUONG_CANH_BAO, THOI_GIAN_NGHIEM_TRONG, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO, thoi_gian_xac_nhan, ten_hien_thi
+from common.config import CANHBAO_KAFKA_CONF, CONG_METRICS_CANHBAO, KHOANG_NGHI, KHOANG_NGHI_RIENG, THOI_GIAN_NGHIEM_TRONG, THOI_GIAN_XAC_NHAN, THU_MUC_DU_AN, TOPIC_CANH_BAO, nguong, thoi_gian_xac_nhan, ten_hien_thi
 from common.logger import configure_logger
 from luat import MUC_CANH_BAO, MUC_NGHIEM_TRONG, bao_ngay, kiem_tra, loai_theo_o_dia, o_dia_nang_nhat
 from xu_ly import xu_ly_canh_bao
@@ -13,13 +14,16 @@ from xu_ly import xu_ly_canh_bao
 logger = configure_logger("canhbao")
 
 GIAN_CACH_KIEM = 5  # Không hỏi Prometheus quá một lần mỗi 5 giây cho cùng một máy và loại
-TUOI_TOI_DA = 30  # Ứng viên cũ hơn số giây này (tồn trong Kafka) bị bỏ qua, vì số liệu hiện tại không còn khớp
+TUOI_TOI_DA = 30  # Ứng viên chờ trong Kafka lâu hơn số giây này bị bỏ qua, vì số liệu hiện tại không còn khớp
+CUA_SO_LECH = 300  # Độ lệch đồng hồ của máy gửi ước lượng trên số mẫu trong khoảng này, tính bằng giây
 FILE_TRANG_THAI = THU_MUC_DU_AN / "trang_thai_canh_bao.json"
 LOAI_RESET_KHI_BINH_THUONG = {"DIA_DAY"}  # Loại có khoảng nghỉ dài: về hẳn dưới ngưỡng thì cho báo lại ngay
 BIEN_DO_RESET = 5  # Phải thấp hơn ngưỡng cảnh báo ít nhất số điểm phần trăm này, tránh dao động quanh ngưỡng
 lan_gui_cuoi = {}  # (máy, loại, mức) -> lúc gửi cuối
 lan_kiem_cuoi = {}  # (máy, loại) -> lúc kiểm tra cuối
 da_bao_loai_bo = {}  # (máy, loại) -> lúc ghi nhật ký loại bỏ gần nhất, để không ghi dày
+mau_tuoi = {}  # máy -> các cặp (lúc nhận, tuổi thô), để ước lượng độ lệch đồng hồ
+da_bao_cu = {}  # máy -> lúc ghi nhật ký bỏ ứng viên cũ gần nhất
 
 
 def doc_trang_thai():
@@ -59,11 +63,31 @@ def con_nghi(host, loai, muc, bay_gio):
     )
 
 
+def tuoi_hieu_chinh(host, tuoi_tho, bay_gio):
+    """Tuổi của ứng viên sau khi trừ độ lệch đồng hồ của máy gửi.
+
+    Dấu thời gian của bản ghi do máy gửi đặt, nên đồng hồ máy gửi chậm hay nhanh bao nhiêu thì tuổi thô
+    sai bấy nhiêu. Các ứng viên đến liên tục, nên tuổi thô nhỏ nhất trong CUA_SO_LECH giây gần nhất chính là
+    độ lệch đó cộng độ trễ truyền rất nhỏ. Trừ nó đi thì chỉ còn thời gian ứng viên thật sự chờ trong Kafka."""
+    mau = mau_tuoi.setdefault(host, deque())
+    mau.append((bay_gio, tuoi_tho))
+    while mau and bay_gio - mau[0][0] > CUA_SO_LECH:
+        mau.popleft()
+    return tuoi_tho - min(t for _, t in mau)
+
+
+def bat_dau_tu_cuoi(consumer, phan_vung):
+    """Khi mới nhận phân vùng, đọc từ cuối. Ứng viên tồn từ lúc chương trình chưa chạy không còn khớp số liệu hiện tại."""
+    for p in phan_vung:
+        p.offset = OFFSET_END
+    consumer.assign(phan_vung)
+
+
 def main():
     start_http_server(CONG_METRICS_CANHBAO)
     doc_trang_thai()
     consumer = Consumer(CANHBAO_KAFKA_CONF)
-    consumer.subscribe([TOPIC_CANH_BAO])
+    consumer.subscribe([TOPIC_CANH_BAO], on_assign=bat_dau_tu_cuoi)
     logger.info(
         f"Chương trình gửi cảnh báo đang chạy, mức cảnh báo xác nhận vượt ngưỡng liên tục {THOI_GIAN_XAC_NHAN} giây, "
         f"mức nghiêm trọng xác nhận {THOI_GIAN_NGHIEM_TRONG} giây, "
@@ -95,14 +119,18 @@ def main():
                 continue
 
             bay_gio = time.time()
-            tuoi = bay_gio - msg.timestamp()[1] / 1000 if msg.timestamp()[1] > 0 else 0
+            tuoi_tho = bay_gio - msg.timestamp()[1] / 1000 if msg.timestamp()[1] > 0 else 0
+            tuoi = tuoi_hieu_chinh(host, tuoi_tho, bay_gio)
             if tuoi > TUOI_TOI_DA:
+                if bay_gio - da_bao_cu.get(host, 0) > 60:
+                    da_bao_cu[host] = bay_gio
+                    logger.warning(f"Bỏ qua ứng viên {loai} của {host}, đã chờ trong Kafka {tuoi:.0f} giây")
                 continue
             # Đã gửi mức cao nhất gần đây thì bỏ qua ngay, không cần hỏi Prometheus
             if bay_gio - lan_gui_cuoi.get((host, loai, MUC_NGHIEM_TRONG), 0) < khoang_nghi(loai, MUC_NGHIEM_TRONG):
                 continue
             # Mẫu vượt ngưỡng nghiêm trọng thì báo ngay, không bị giãn cách kiểm tra làm chậm
-            if not bao_ngay(loai, gia_tri) and bay_gio - lan_kiem_cuoi.get((host, loai), 0) < GIAN_CACH_KIEM:
+            if not bao_ngay(host, loai, gia_tri) and bay_gio - lan_kiem_cuoi.get((host, loai), 0) < GIAN_CACH_KIEM:
                 continue
             lan_kiem_cuoi[(host, loai)] = bay_gio
 
@@ -121,7 +149,7 @@ def main():
                         if (
                             loai in LOAI_RESET_KHI_BINH_THUONG
                             and phan_tram_hien is not None
-                            and phan_tram_hien < NGUONG_CANH_BAO[loai][0] - BIEN_DO_RESET
+                            and phan_tram_hien < nguong(loai, host)[0] - BIEN_DO_RESET
                         ):
                             # Đã xuống hẳn dưới ngưỡng cảnh báo, lần vượt sau được báo ngay
                             da_xoa = False

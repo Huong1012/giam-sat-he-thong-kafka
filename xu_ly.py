@@ -8,7 +8,7 @@ from datetime import datetime
 from prometheus_client import Gauge  # type: ignore
 
 from ai_tom_tat import tom_tat
-from common.config import DOI_TOI, MAT_DU_LIEU_GIAY, NGUONG_CANH_BAO, THU_MUC_ANH, THU_MUC_DU_AN, thoi_gian_xac_nhan
+from common.config import DOI_TOI, MAT_DU_LIEU_GIAY, NGUONG_CANH_BAO, THU_MUC_ANH, THU_MUC_DU_AN, nguong, thoi_gian_xac_nhan
 from common.logger import configure_logger
 from gui_tin import gui_discord, gui_telegram
 from thu_thap import lay_du_lieu
@@ -57,8 +57,8 @@ def ghi_do_tre(hang):
         w.writerow(hang)
 
 
-def dong_nguong(loai, muc):
-    """Dòng nêu ngưỡng đã bị vượt và thời gian vượt liên tục. Loại không có ngưỡng thì trả chuỗi rỗng."""
+def dong_nguong(host, loai, muc):
+    """Dòng nêu ngưỡng của máy này đã bị vượt và thời gian vượt liên tục. Loại không có ngưỡng thì trả chuỗi rỗng."""
     khoa = "DIA_DAY" if loai.startswith("DIA_DAY") else loai
     if khoa == "MAT_DU_LIEU":
         return f"Ngưỡng: quá {MAT_DU_LIEU_GIAY} giây không nhận được số liệu"
@@ -66,10 +66,10 @@ def dong_nguong(loai, muc):
         return "Dấu hiệu: thời gian chạy của máy bị đặt lại về gần 0, giá trị là số giây máy đã chạy từ lúc khởi động"
     if khoa not in NGUONG_CANH_BAO:
         return ""
-    canh_bao, nghiem_trong = NGUONG_CANH_BAO[khoa]
-    nguong = nghiem_trong if muc == "nghiem_trong" else canh_bao
+    canh_bao, nghiem_trong = nguong(khoa, host)
+    moc = nghiem_trong if muc == "nghiem_trong" else canh_bao
     don_vi = DON_VI.get(khoa, "%")
-    so = f"{nguong:g}".replace(".", ",")
+    so = f"{moc:g}".replace(".", ",")
     huong = "dưới" if khoa == "PIN_YEU" else "trên"
     cho = thoi_gian_xac_nhan(muc)
     if cho <= 0:
@@ -191,7 +191,7 @@ def xu_ly_canh_bao(host, loai, gia_tri, thoi_gian, chay_thu=False, muc="nghiem_t
         f"Thiết bị: {host}",
         f"Giá trị: {gia_tri_hien_thi}",
     ]
-    nguong_dong = dong_nguong(loai, muc)
+    nguong_dong = dong_nguong(host, loai, muc)
     if nguong_dong:
         dong_tin.append(nguong_dong)
     dong_tin.append(f"Thời điểm: {thoi_gian}")

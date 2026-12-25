@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt  # type: ignore  # noqa: E402
 from matplotlib import font_manager  # type: ignore  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # type: ignore  # noqa: E402
 
-from common.config import BUOC_GIAY, NGUONG_DIA_IO, NGUONG_LOI, NGUONG_MANG, NGUONG_PIN, NGUONG_ROT, NGUONG_SWAP, NGUONG_VE  # noqa: E402
+from common.config import BUOC_GIAY, nguong as nguong_may  # noqa: E402
 from thu_thap import tong_hai_chuoi  # noqa: E402
 
 # Chọn phông có sẵn trong máy, ưu tiên phông hỗ trợ tiếng Việt đầy đủ
@@ -90,8 +90,8 @@ def _ve_chuoi(ax, tieu_de, cac_duong, t_canh_bao, khoang, nguong=None, gioi_han_
               ncol=2 if hep else ((3 if len(cac_duong) > 1 else 2) if nguong else 3))
 
 
-def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, tieu_de=None):
-    """Một ổ đĩa: đường phần trăm dung lượng đã dùng, cùng kiểu và cùng ngưỡng với biểu đồ CPU và RAM."""
+def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, moc, tieu_de=None):
+    """Một ổ đĩa: đường phần trăm dung lượng đã dùng, cùng kiểu với biểu đồ CPU và RAM, vạch ngưỡng đĩa đầy là moc."""
     ten_o = tieu_de or f"Ổ {ten.rstrip(':')}"
     if not da_dung or not con_trong:
         _dinh_dang_truc(ax, f"{ten_o} (%)")
@@ -108,9 +108,9 @@ def _ve_o_dia(ax, ten, da_dung, con_trong, t_canh_bao, khoang, tieu_de=None):
     tong = max(d + t for (_, d), (_, t) in zip(da_dung[-n:], con_trong[-n:]))
     # Dung lượng ổ đĩa đổi chậm nên thu hẹp trục dưới để thấy rõ mức đang dùng so với ngưỡng
     gia_tri = [v for _, v in chuoi]
-    day = max(0, int((min(gia_tri + [NGUONG_VE]) - 20) // 10 * 10)) if gia_tri else 0
+    day = max(0, int((min(gia_tri + [moc]) - 20) // 10 * 10)) if gia_tri else 0
     _ve_chuoi(ax, f"{ten_o} (%), tổng {so(tong, 1 if tong < 100 else 0)} GB", [(chuoi, "Đã dùng", VANG)],
-              t_canh_bao, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day)
+              t_canh_bao, khoang, nguong=moc, gioi_han_tren=100, gioi_han_duoi=day)
 
 
 def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
@@ -150,6 +150,12 @@ def _ve_thanh(ax, tieu_de, muc, don_vi, toi_da=None, nguong=None):
 def ve(canh_bao, du_lieu):
     """Trả về nội dung ảnh PNG dạng bytes."""
     t_cb = du_lieu["t_canh_bao"]
+    host = canh_bao["host"]
+
+    def ng(loai):
+        """Ngưỡng cảnh báo của máy này, dùng làm vạch trên biểu đồ."""
+        return nguong_may(loai, host)[0]
+
     khoang = (du_lieu["bat_dau"], du_lieu["ket_thuc"])
 
     fig = plt.figure(figsize=(9.2, 12.4), dpi=140, facecolor=NEN)
@@ -177,7 +183,7 @@ def ve(canh_bao, du_lieu):
     c = du_lieu["chuoi"]
     # Hàng 1: CPU và RAM, mỗi chỉ số một biểu đồ riêng
     _ve_chuoi(fig.add_subplot(luoi[0, 0:3]), "CPU (%)", [(c.get("cpu"), "CPU", XANH_DUONG)],
-              t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100)
+              t_cb, khoang, nguong=ng("CPU_CAO"), gioi_han_tren=100)
     tieu_de_ram = "RAM (%)"
     if c.get("ram_dung_gb") and c.get("ram_trong_gb"):
         # Ghi tổng dung lượng và mức đang dùng tại lúc cảnh báo ngay trên tiêu đề cho dễ đọc
@@ -186,22 +192,22 @@ def ve(canh_bao, du_lieu):
         tieu_de_ram = f"RAM (%), tổng {so(tong_gb, 1)} GB"
     # RAM thường ở mức cao nên thu hẹp trục dưới để thấy rõ đoạn lên xuống quanh ngưỡng
     gia_tri_ram = [v for _, v in (c.get("ram") or [])]
-    day_ram = max(0, int((min(gia_tri_ram + [NGUONG_VE]) - 20) // 10 * 10)) if gia_tri_ram else 0
+    day_ram = max(0, int((min(gia_tri_ram + [ng("RAM_CAO")]) - 20) // 10 * 10)) if gia_tri_ram else 0
     _ve_chuoi(fig.add_subplot(luoi[0, 3:6]), tieu_de_ram, [(c.get("ram"), "RAM", VANG)],
-              t_cb, khoang, nguong=NGUONG_VE, gioi_han_tren=100, gioi_han_duoi=day_ram)
+              t_cb, khoang, nguong=ng("RAM_CAO"), gioi_han_tren=100, gioi_han_duoi=day_ram)
     # Hàng 2: đĩa và mạng
     loai_cb = canh_bao.get("loai")
     if loai_cb == "DIA_IO_CAO":
         _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc cộng ghi ổ đĩa (MB/s)",
                   [(tong_hai_chuoi(c.get("doc") or [], c.get("ghi") or [], 1024), "Tổng", DO)], t_cb, khoang,
-                  nguong=NGUONG_DIA_IO, don_vi_nguong=" MB/s")
+                  nguong=ng("DIA_IO_CAO"), don_vi_nguong=" MB/s")
     else:
         _ve_chuoi(fig.add_subplot(luoi[1, 0:3]), "Đọc và ghi ổ đĩa (KB/s)",
                   [(c.get("doc"), "Đọc", XANH_LA), (c.get("ghi"), "Ghi", VANG)], t_cb, khoang)
     if loai_cb == "MANG_CAO":
         _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Gửi cộng nhận qua mạng (MB/s)",
                   [(tong_hai_chuoi(c.get("gui") or [], c.get("nhan") or [], 1024), "Tổng", DO)], t_cb, khoang,
-                  nguong=NGUONG_MANG, don_vi_nguong=" MB/s")
+                  nguong=ng("MANG_CAO"), don_vi_nguong=" MB/s")
     else:
         _ve_chuoi(fig.add_subplot(luoi[1, 3:6]), "Tốc độ mạng (KB/s)",
                   [(c.get("gui"), "Gửi", XANH_LA), (c.get("nhan"), "Nhận", XANH_DUONG)], t_cb, khoang)
@@ -213,7 +219,7 @@ def ve(canh_bao, du_lieu):
         rong = 6 // len(cac_o)
         for k, o in enumerate(cac_o):
             _ve_o_dia(fig.add_subplot(luoi[2, k * rong:(k + 1) * rong]), o,
-                      gb["da_dung"][o], gb["con_trong"][o], t_cb, khoang)
+                      gb["da_dung"][o], gb["con_trong"][o], t_cb, khoang, ng("DIA_DAY"))
     else:
         ax = fig.add_subplot(luoi[2, :])
         _dinh_dang_truc(ax, "Ổ đĩa (GB)")
@@ -223,21 +229,21 @@ def ve(canh_bao, du_lieu):
     cot = [(0, 2), (2, 4), (4, 6)] if co_pin else [(0, 3), (3, 6)]
     if canh_bao.get("loai") == "GOI_ROT":
         _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt/giây (mô phỏng)" if canh_bao.get("mo_phong") else "Gói rớt mỗi giây (tổng vào và ra)",
-                  [(c.get("rot_tong"), "Tổng", DO)], t_cb, khoang, nguong=NGUONG_ROT, hep=co_pin,
+                  [(c.get("rot_tong"), "Tổng", DO)], t_cb, khoang, nguong=ng("GOI_ROT"), hep=co_pin,
                   don_vi_nguong=" gói")
     elif loai_cb == "LOI_MANG":
         _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Lỗi card mạng mỗi giây (tổng vào và ra)",
-                  [(c.get("loi_tong"), "Tổng", DO)], t_cb, khoang, nguong=NGUONG_LOI, hep=co_pin,
+                  [(c.get("loi_tong"), "Tổng", DO)], t_cb, khoang, nguong=ng("LOI_MANG"), hep=co_pin,
                   don_vi_nguong=" lỗi")
     else:
         _ve_chuoi(fig.add_subplot(luoi[3, cot[0][0]:cot[0][1]]), "Gói rớt mỗi giây",
                   [(c.get("rot_vao"), "Rớt vào", XANH_DUONG), (c.get("rot_ra"), "Rớt ra", VANG)],
                   t_cb, khoang, hep=co_pin)
     _ve_chuoi(fig.add_subplot(luoi[3, cot[1][0]:cot[1][1]]), "Swap (%)", [(c.get("swap"), "Swap", XANH_LA)],
-              t_cb, khoang, nguong=NGUONG_SWAP, gioi_han_tren=100, hep=co_pin)
+              t_cb, khoang, nguong=ng("SWAP_CAO"), gioi_han_tren=100, hep=co_pin)
     if co_pin:
         _ve_chuoi(fig.add_subplot(luoi[3, cot[2][0]:cot[2][1]]), "Pin (%)", [(c.get("pin"), "Pin", VANG)],
-                  t_cb, khoang, nguong=NGUONG_PIN, gioi_han_tren=100, duoi=True, hep=True)
+                  t_cb, khoang, nguong=ng("PIN_YEU"), gioi_han_tren=100, duoi=True, hep=True)
     # Hàng 5: tiến trình tốn tài nguyên, lấy đúng thời điểm cảnh báo
     _ve_thanh(fig.add_subplot(luoi[4, 0:3]), "Top CPU (%)", du_lieu["top_cpu"], "%")
     _ve_thanh(fig.add_subplot(luoi[4, 3:6]), "Top RAM (MB)", du_lieu["top_ram"], " MB")

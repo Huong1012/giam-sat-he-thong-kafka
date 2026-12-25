@@ -4,6 +4,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv  # type: ignore
 
+from common.nguong import doc_nguong, lay_nguong
+
 # Đọc config.ini nằm cùng thư mục dự án, không phụ thuộc thư mục đang chạy
 THU_MUC_DU_AN = Path(__file__).resolve().parent.parent
 
@@ -83,30 +85,14 @@ def thoi_gian_xac_nhan(muc):
     return THOI_GIAN_NGHIEM_TRONG if muc == "nghiem_trong" else THOI_GIAN_XAC_NHAN
 
 
-def _nguong(khoa):
-    return (config.getfloat("NGUONG", khoa + "_canh_bao"), config.getfloat("NGUONG", khoa + "_nghiem_trong"))
+# Ngưỡng chung và ngưỡng riêng của từng máy, mỗi loại cảnh báo có hai mức: (cảnh báo, nghiêm trọng)
+NGUONG_CANH_BAO, NGUONG_RIENG = doc_nguong(config, TEN_HIEN_THI)
 
 
-# Mỗi loại cảnh báo có hai mức: (cảnh báo, nghiêm trọng)
-NGUONG_CANH_BAO = {
-    "CPU_CAO": _nguong("cpu"),
-    "RAM_CAO": _nguong("ram"),
-    "DIA_DAY": _nguong("dia"),
-    "SWAP_CAO": _nguong("swap"),
-    "PIN_YEU": _nguong("pin"),
-    "GOI_ROT": _nguong("rot"),
-    "DIA_IO_CAO": _nguong("dia_io"),
-    "MANG_CAO": _nguong("mang"),
-    "LOI_MANG": _nguong("loi"),
-}
-# Đường ngưỡng vẽ trong ảnh lấy theo mức cảnh báo
-NGUONG_VE = NGUONG_CANH_BAO["CPU_CAO"][0]
-NGUONG_SWAP = NGUONG_CANH_BAO["SWAP_CAO"][0]
-NGUONG_PIN = NGUONG_CANH_BAO["PIN_YEU"][0]
-NGUONG_ROT = NGUONG_CANH_BAO["GOI_ROT"][0]
-NGUONG_DIA_IO = NGUONG_CANH_BAO["DIA_IO_CAO"][0]
-NGUONG_MANG = NGUONG_CANH_BAO["MANG_CAO"][0]
-NGUONG_LOI = NGUONG_CANH_BAO["LOI_MANG"][0]
+def nguong(loai, host=None):
+    """Ngưỡng (cảnh báo, nghiêm trọng) của một loại trên một máy. Không nêu máy hoặc máy không khai báo thì lấy ngưỡng chung."""
+    return lay_nguong(loai, host, NGUONG_CANH_BAO, NGUONG_RIENG, TEN_HIEN_THI)
+
 
 WATCHDOG_CHU_KY = config.getint("WATCHDOG", "chu_ky_giay")
 MAT_DU_LIEU_GIAY = config.getint("WATCHDOG", "mat_du_lieu_giay")

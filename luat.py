@@ -3,12 +3,12 @@
 ksqlDB chỉ lọc thô bằng ngưỡng thấp. Ở đây xét ứng viên vượt ở mức cảnh báo hay nghiêm trọng.
 Mức nghiêm trọng báo ngay khi mẫu vượt ngưỡng, vì cần biết sớm nhất có thể. Mức cảnh báo hỏi Prometheus
 xem giá trị có vượt ngưỡng liên tục trong THOI_GIAN_XAC_NHAN giây vừa qua hay không, để lọc đỉnh tải thoáng qua.
-Ngưỡng và thời gian lấy từ config.ini, nên đổi ngưỡng không cần sửa ksqlDB."""
+Ngưỡng chung, ngưỡng riêng từng máy và thời gian lấy từ config.ini, nên đổi ngưỡng không cần sửa ksqlDB."""
 import re
 
 import requests  # type: ignore
 
-from common.config import NGUONG_CANH_BAO, PROMETHEUS_URL, thoi_gian_xac_nhan
+from common.config import NGUONG_CANH_BAO, PROMETHEUS_URL, nguong, thoi_gian_xac_nhan
 from common.logger import configure_logger
 
 logger = configure_logger("luat")
@@ -71,11 +71,11 @@ def _vuot_cung(loai, gia_tri, nguong):
     return gia_tri < nguong if loai == "PIN_YEU" else gia_tri > nguong
 
 
-def bao_ngay(loai, gia_tri_mau):
-    """True nếu mẫu vượt ngưỡng nghiêm trọng và mức này không đòi xác nhận kéo dài, tức là báo ngay."""
+def bao_ngay(host, loai, gia_tri_mau):
+    """True nếu mẫu vượt ngưỡng nghiêm trọng của máy này và mức này không đòi xác nhận kéo dài, tức là báo ngay."""
     if loai not in NGUONG_CANH_BAO or thoi_gian_xac_nhan(MUC_NGHIEM_TRONG) > 0:
         return False
-    return isinstance(gia_tri_mau, (int, float)) and _vuot_cung(loai, gia_tri_mau, NGUONG_CANH_BAO[loai][1])
+    return isinstance(gia_tri_mau, (int, float)) and _vuot_cung(loai, gia_tri_mau, nguong(loai, host)[1])
 
 
 def kiem_tra(host, loai, gia_tri_mau):
@@ -86,15 +86,15 @@ def kiem_tra(host, loai, gia_tri_mau):
         return MUC_CANH_BAO, gia_tri_mau
     if loai not in NGUONG_CANH_BAO:
         return MUC_NGHIEM_TRONG, gia_tri_mau
-    canh_bao, nghiem_trong = NGUONG_CANH_BAO[loai]
-    for muc, nguong in ((MUC_NGHIEM_TRONG, nghiem_trong), (MUC_CANH_BAO, canh_bao)):
+    canh_bao, nghiem_trong = nguong(loai, host)
+    for muc, moc in ((MUC_NGHIEM_TRONG, nghiem_trong), (MUC_CANH_BAO, canh_bao)):
         cho = thoi_gian_xac_nhan(muc)
         if cho <= 0:
             # Không yêu cầu kéo dài: so thẳng giá trị của bản ghi
-            if isinstance(gia_tri_mau, (int, float)) and _vuot_cung(loai, gia_tri_mau, nguong):
+            if isinstance(gia_tri_mau, (int, float)) and _vuot_cung(loai, gia_tri_mau, moc):
                 return muc, gia_tri_mau
             continue
-        ket_qua = _hoi(_truy_van(loai, host, nguong, cho))
+        ket_qua = _hoi(_truy_van(loai, host, moc, cho))
         if ket_qua:
             return muc, float(ket_qua[0]["value"][1])
     return None

@@ -195,6 +195,24 @@ sudo python3 gay_loi_mang_that.py goi_rot 100
 sudo python3 gay_loi_mang_that.py loi_mang 100
 ```
 
+Tạo thêm các sự cố thật khác trên máy Linux, chỉ dùng thư viện chuẩn, không cần quyền root trừ lúc bật swap. Tham số gồm loại, số giây và mức. `cpu` đặt CPU cả máy ở mức phần trăm cho trước, `ram` giữ RAM đã dùng ở mức phần trăm cho trước, `swap` đẩy swap lên mức cho trước, `dia` tạo tệp lớn để ổ đĩa đầy tới mức cho trước, `dia_io` ghi đĩa với tốc độ MB mỗi giây, `mang` gửi dữ liệu qua card lặp với tốc độ MB mỗi giây. Mặc định các mức nằm giữa ngưỡng cảnh báo và ngưỡng nghiêm trọng. Chương trình tự dọn tệp khi xong.
+
+```bash
+python3 gay_su_co_that.py cpu 100 85
+python3 gay_su_co_that.py ram 100 85
+python3 gay_su_co_that.py dia 100 85
+python3 gay_su_co_that.py dia_io 100 70
+python3 gay_su_co_that.py mang 100 15
+# swap cần có tệp swap, chương trình in lệnh bật khi máy chưa có
+python3 gay_su_co_that.py swap 100 75
+```
+
+Chạy một lượt tất cả các loại, kể cả gói rớt và lỗi card mạng, mất khoảng 20 phút. Dùng sudo để chương trình tự bật swap tạm và tạo hai lỗi mạng:
+
+```bash
+sudo python3 gay_su_co_that.py tat_ca
+```
+
 Giả lập máy rớt gói tin, tham số là số giây, số gói rớt mỗi giây và tên máy. Tên máy không có trong hệ thống thì sau khi dừng, `watchdog.py` sẽ báo mất dữ liệu của máy đó:
 
 ```powershell
@@ -216,6 +234,12 @@ Chạy một lần cả sáu kịch bản trên, mỗi kịch bản 100 giây, n
 
 ```powershell
 python kiem_thu_tat_ca.py
+```
+
+Kiểm thử ngưỡng riêng từng máy, không cần Kafka hay Prometheus:
+
+```powershell
+python kiem_thu_nguong.py
 ```
 
 Trên máy ảo, tạo tải CPU dao động và giữ cố định một lượng RAM để mỗi máy có số liệu khác nhau. Mức CPU bị chặn dưới 50% nên tải này không tự gây cảnh báo. Ví dụ dưới đây đặt CPU từ 5% đến 40% trong chu kỳ 180 giây:

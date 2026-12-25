@@ -10,7 +10,7 @@
 - Giám sát nhiều máy cùng lúc, mỗi máy là một nhãn `host`. Các máy Windows và Linux cùng gửi vào một cụm Kafka. Khi thử nghiệm, máy ảo được dùng để mô phỏng thêm máy.
 - Truyền số liệu qua Kafka mỗi 2 giây, hiển thị trên một dashboard Grafana. Ô chọn máy cho chọn một hoặc nhiều máy cùng lúc, đầu trang có bảng tình trạng từng máy.
 - Phát hiện sự cố hai lớp. ksqlDB lọc thô theo ngưỡng thấp, chương trình `canhbao.py` xác nhận vượt ngưỡng liên tục một khoảng thời gian bằng Prometheus để tránh cảnh báo giả.
-- Mỗi loại cảnh báo có hai mức, cảnh báo và nghiêm trọng. Ngưỡng và thời gian xác nhận nằm trong `config.ini`, đổi được mà không sửa mã.
+- Mỗi loại cảnh báo có hai mức, cảnh báo và nghiêm trọng. Ngưỡng và thời gian xác nhận nằm trong `config.ini`, đổi được mà không sửa mã. Mỗi máy có thể có ngưỡng riêng.
 - Nhờ trí tuệ nhân tạo Gemini nhận định mức độ nghiêm trọng, nguyên nhân có thể và đề xuất xử lý.
 - Vẽ ảnh cảnh báo gồm các biểu đồ quanh thời điểm sự cố, gửi qua Telegram và Discord. Tin đi kèm ảnh nêu mức độ, tên máy, giá trị đo, ngưỡng đã vượt, thời gian kéo dài và phần nhận định của trí tuệ nhân tạo.
 - Chương trình canh gác phát hiện máy ngừng gửi số liệu và máy vừa khởi động lại.
@@ -76,13 +76,15 @@ DATN/
 ├── gia_lap_goi_rot.py     Giả lập máy rớt gói tin ở mức số liệu
 ├── gay_loi_mang_that.py   Tạo gói rớt và lỗi card mạng thật trên máy Linux, cần sudo
 ├── gia_lap_su_co.py       Giả lập swap cao, pin yếu, đĩa, mạng, lỗi mạng, khởi động lại
+├── gay_su_co_that.py      Tạo sự cố thật trên máy Linux: cpu, ram, swap, dia, dia_io, mang
 ├── kiem_thu_tat_ca.py     Nạp lại luật ksqlDB rồi chạy lần lượt các kịch bản giả lập
 ├── tai_gia_may_ao.py      Tạo tải CPU và RAM dao động trên máy ảo để các máy có số liệu khác nhau
 ├── chay_tat_ca.bat        Mở các chương trình Python trên Windows
 ├── COMMANDS.md            Tổng hợp các lệnh hay dùng
 ├── telegram_thu.py        Kiểm tra bot Telegram
 ├── gemini_thu.py          Kiểm tra khóa Gemini
-├── common/                Cấu hình và ghi nhật ký dùng chung
+├── common/                Cấu hình, ngưỡng chung và riêng từng máy, ghi nhật ký dùng chung
+├── kiem_thu_nguong.py     Kiểm thử ngưỡng riêng từng máy, không cần Kafka
 ├── config.ini             Cấu hình chung
 ├── .env.example           Mẫu tệp biến môi trường
 ├── docker-compose.yml     Kafka, Prometheus, Grafana, ksqlDB
@@ -164,7 +166,7 @@ python watchdog.py
 2. Chọn Dashboards, New, Import, tải tệp `grafana_giam_sat_tong_hop.json` và chọn nguồn dữ liệu Prometheus vừa thêm.
 3. Prometheus thu thập hai nguồn, `consumer.py` ở cổng 8000 và `canhbao.py` ở cổng 8001, khai báo trong `prometheus.yml`.
 
-Dashboard gồm bảng tình trạng từng máy, các biểu đồ CPU, RAM, ổ đĩa, mạng, tiến trình, đường truyền dữ liệu và các cảnh báo đã gửi. Ô chọn máy có mục Tất cả, hoặc chọn một số máy bằng ô tích. Chữ Selected trong ô chọn là chuỗi cố định của Grafana, chưa có tiếng Việt.
+Dashboard gồm bảng tình trạng từng máy, các biểu đồ CPU, RAM, ổ đĩa, mạng, tiến trình và đường truyền dữ liệu. Các thời điểm gửi cảnh báo được đánh dấu bằng đường dọc trên biểu đồ, có thể tắt bằng công tắc Cảnh báo đã gửi ở đầu trang. Ô chọn máy có mục Tất cả, hoặc chọn một số máy bằng ô tích. Chữ Selected trong ô chọn là chuỗi cố định của Grafana, chưa có tiếng Việt.
 
 ## 7. Cấu hình
 
@@ -180,7 +182,17 @@ Tệp `config.ini` chứa các tham số chính.
 - `WATCHDOG chu_ky_giay`, `mat_du_lieu_giay`: chu kỳ kiểm tra và ngưỡng báo mất dữ liệu.
 - `TEN_HIEN_THI`: đổi tên máy của hệ điều hành sang tên hiển thị trên Grafana và trong cảnh báo, theo dạng `vm-web = Máy 1`. Máy không khai báo giữ nguyên tên. Việc đổi tên làm ở máy chủ giám sát nên không phải sửa gì trên các máy gửi số liệu. Sau khi đổi, chạy lại `consumer.py`, `canhbao.py` và `watchdog.py`.
 
-Sau khi đổi ngưỡng trong `[NGUONG]`, chạy lại `canhbao.py`. Ngưỡng thô của ksqlDB nằm trong `ksql_luat.sql` và chỉ cần sửa khi muốn đặt mức cảnh báo thấp hơn các giá trị đó.
+Ngưỡng riêng từng máy khai báo trong mục `[NGUONG.<tên máy>]`, tên máy là tên hiển thị hoặc tên máy của hệ điều hành, không phân biệt hoa thường. Chỉ cần ghi khóa khác ngưỡng chung, khóa không ghi dùng ngưỡng chung. Ví dụ máy thật chạy thêm máy ảo nên RAM thường trên 80%:
+
+```ini
+[NGUONG.LAPTOPcuaHuong]
+ram_canh_bao = 90
+ram_nghiem_trong = 95
+```
+
+Chương trình kiểm tra khi khởi động và dừng với thông báo rõ nếu khóa gõ sai, hai mức sai thứ tự, hoặc ngưỡng cảnh báo nằm lỏng hơn mức lọc thô của ksqlDB. Ngưỡng riêng áp dụng cho việc xác nhận, nội dung tin và vạch ngưỡng trên ảnh. Kiểm thử bằng `python kiem_thu_nguong.py`.
+
+Sau khi đổi ngưỡng trong `[NGUONG]` hoặc `[NGUONG.<tên máy>]`, chạy lại `canhbao.py`. Ngưỡng thô của ksqlDB nằm trong `ksql_luat.sql` và chỉ cần sửa khi muốn đặt mức cảnh báo thấp hơn các giá trị đó.
 
 ## 8. Kiểm thử
 
@@ -202,6 +214,24 @@ Tạo gói rớt và lỗi card mạng thật trên máy Linux, chạy trong má
 ```bash
 sudo python3 gay_loi_mang_that.py goi_rot 100
 sudo python3 gay_loi_mang_that.py loi_mang 100
+```
+
+Tạo thêm các sự cố thật khác trên máy Linux, chỉ dùng thư viện chuẩn, không cần quyền root trừ lúc bật swap. Tham số gồm loại, số giây và mức. `cpu` đặt CPU cả máy ở mức phần trăm cho trước, `ram` giữ RAM đã dùng ở mức phần trăm cho trước, `swap` đẩy swap lên mức cho trước, `dia` tạo tệp lớn để ổ đĩa đầy tới mức cho trước, `dia_io` ghi đĩa với tốc độ MB mỗi giây, `mang` gửi dữ liệu qua card lặp với tốc độ MB mỗi giây. Mặc định các mức nằm giữa ngưỡng cảnh báo và ngưỡng nghiêm trọng. Chương trình tự dọn tệp khi xong.
+
+```bash
+python3 gay_su_co_that.py cpu 100 85
+python3 gay_su_co_that.py ram 100 85
+python3 gay_su_co_that.py dia 100 85
+python3 gay_su_co_that.py dia_io 100 70
+python3 gay_su_co_that.py mang 100 15
+# swap cần có tệp swap, chương trình in lệnh bật khi máy chưa có
+python3 gay_su_co_that.py swap 100 75
+```
+
+Chạy một lượt tất cả các loại, kể cả gói rớt và lỗi card mạng, mất khoảng 20 phút. Dùng sudo để chương trình tự bật swap tạm và tạo hai lỗi mạng:
+
+```bash
+sudo python3 gay_su_co_that.py tat_ca
 ```
 
 Giả lập máy rớt gói tin ở mức số liệu, khi không có máy Linux để gây sự cố thật. Kịch bản gửi số liệu rớt 12 gói mỗi giây vào Kafka dưới tên máy chỉ định, các bước phía sau chạy thật. Tham số gồm số giây, số gói rớt mỗi giây và tên máy, tên máy mặc định là `vm-gia-lap`.
@@ -262,35 +292,35 @@ timeout 70 python3 -c "while True: pass"
 - Tin mức cảnh báo được gửi sau khoảng thời gian xác nhận, mặc định 30 giây, cộng thêm thời gian xử lý của trí tuệ nhân tạo, vẽ ảnh và gửi tin. Mức nghiêm trọng không chờ xác nhận. Số đo nằm trong `benchmark.csv`.
 - Vì mức nghiêm trọng không xác nhận, một mẫu đọc ghi ổ đĩa hay mạng tăng vọt ngắn vẫn có thể gây cảnh báo nghiêm trọng nếu vượt ngưỡng 100 hoặc 50 MB/giây.
 - Mỗi cảnh báo được xử lý lần lượt, nên khi nhiều sự cố xảy ra cùng lúc, các cảnh báo sau phải chờ. Chưa đo trường hợp nhiều máy cùng gặp sự cố.
-- Ngưỡng thô trong ksqlDB là hằng số, phải giữ thấp hơn mức cảnh báo.
+- Ngưỡng thô trong ksqlDB là hằng số dùng chung cho mọi máy, phải giữ thấp hơn mức cảnh báo của mọi máy.
 - Mới thử trên một nút Kafka và ba máy, một máy thật và hai máy ảo.
 - Gói rớt và lỗi card mạng được thử thật bằng `gay_loi_mang_that.py`, nhưng trên card mạng ảo do chương trình tạo, chưa thử với card vật lý rớt gói hoặc lỗi do phần cứng.
 - Ngưỡng 80% và 90% là giá trị khởi điểm theo thông lệ, chưa suy ra từ số liệu đo nhiều tuần.
 - Máy ngừng gửi số liệu vẫn hiện trên dashboard với giá trị cuối cùng cho đến khi chạy lại `consumer.py`, cột cập nhật cách đây cho biết máy đã im lặng.
 - Đồng hồ giữa các máy có thể lệch nên thời điểm cảnh báo lấy theo giờ của máy chủ giám sát.
-- Ứng viên cảnh báo cũ hơn 30 giây theo dấu thời gian do máy gửi đặt bị bỏ. Máy có đồng hồ chậm hơn 30 giây sẽ không có cảnh báo dù số liệu vẫn lên dashboard, cần đồng bộ giờ bằng NTP.
+- Ứng viên cảnh báo chờ trong Kafka quá 30 giây bị bỏ. Tuổi này tính theo dấu thời gian do máy gửi đặt, nên `canhbao.py` trừ độ lệch đồng hồ ước lượng riêng cho từng máy, lấy bằng tuổi nhỏ nhất trong 5 phút gần nhất. Cơ chế này chưa thử với đồng hồ lệch thật. Đồng hồ nhảy đột ngột hàng chục giây có thể làm ứng viên bị bỏ trong tối đa 5 phút, nhật ký ghi dòng "Bỏ qua ứng viên". Nên đồng bộ giờ bằng NTP.
 - Số liệu và tên tiến trình được gửi tới dịch vụ Gemini của Google khi có cảnh báo.
 
 ## 10. Kết quả đo độ trễ
 
-Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận, đo với cấu hình hiện tại. Mẫu gồm cả sự cố thật và số liệu giả lập, đã bỏ các cảnh báo báo nhầm. Các mẫu chậm nhất là những lần Telegram hoặc Discord phản hồi chậm, kéo bước gửi lên hàng chục giây. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
+Thời gian trung bình từ lúc xác nhận sự cố đến lúc gửi tin, chưa tính 30 giây chờ xác nhận, đo với cấu hình hiện tại. Mẫu gồm cảnh báo của máy thật, Máy 1 và Máy 2, không tính số liệu giả lập và đã bỏ các cảnh báo báo nhầm. Các mẫu chậm nhất là những lần Telegram hoặc Discord phản hồi chậm, kéo bước gửi lên hàng chục giây. Số liệu tổng hợp trong `ket_qua_do_tre.csv`, biểu đồ trong `bieu_do_do_tre.png`.
 
 | Loại sự cố | Số lần đo | Trung bình | Độ lệch chuẩn |
 | --- | --- | --- | --- |
-| CPU cao | 5 | 20,6 giây | 12,1 |
-| RAM cao | 33 | 13,7 giây | 7,8 |
-| Swap cao | 4 | 15,8 giây | 3,6 |
-| Pin yếu | 6 | 25,2 giây | 11,4 |
+| CPU cao | 6 | 19,3 giây | 11,2 |
+| RAM cao | 34 | 13,7 giây | 7,6 |
+| Swap cao | 1 | 20,2 giây | 0 |
+| Pin yếu | 3 | 35,3 giây | 4,2 |
 | Ổ đĩa đầy | 1 | 18,1 giây | 0 |
-| Ổ đĩa đọc ghi | 5 | 13,9 giây | 1,2 |
+| Ổ đĩa đọc ghi | 2 | 13,4 giây | 0 |
+| Mạng tải cao | 1 | 13,5 giây | 0 |
 | Mạng rớt gói | 1 | 14,9 giây | 0 |
-| Mạng tải cao | 4 | 15,0 giây | 3,4 |
-| Lỗi card mạng | 4 | 14,7 giây | 3,2 |
-| Khởi động lại | 9 | 17,0 giây | 12,9 |
-| Mất dữ liệu | 16 | 15,7 giây | 4,6 |
-| Tất cả | 88 | 15,9 giây | 8,1 |
+| Lỗi card mạng | 1 | 14,8 giây | 0 |
+| Khởi động lại | 6 | 18,9 giây | 15,9 |
+| Mất dữ liệu | 9 | 15,9 giây | 5,7 |
+| Tất cả | 65 | 16,2 giây | 9,3 |
 
-Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,7 giây, vẽ ảnh 1,3 giây và gửi tin 3,7 giây, tổng cộng khoảng 16 giây. Mức nghiêm trọng không chờ xác nhận nên tin đến sau khoảng 18 giây kể từ mẫu vượt ngưỡng, trung bình của 9 lần đo sau khi đặt quy tắc báo ngay, chậm nhất khoảng 42 giây. Mức cảnh báo cộng thêm 30 giây xác nhận nên tin đến sau khoảng 45 giây.
+Thời gian chờ số liệu sau sự cố đến Prometheus là 7,5 giây, trí tuệ nhân tạo 2,5 giây, vẽ ảnh 1,3 giây và gửi tin 4,2 giây, tổng cộng khoảng 16 giây. Mức nghiêm trọng không chờ xác nhận nên tin đến sau khoảng 17 giây kể từ mẫu vượt ngưỡng, trung bình của 8 lần đo sau khi đặt quy tắc báo ngay, chậm nhất khoảng 42 giây. Mức cảnh báo cộng thêm 30 giây xác nhận nên tin đến sau khoảng 46 giây.
 
 ## 11. Dừng hệ thống
 
